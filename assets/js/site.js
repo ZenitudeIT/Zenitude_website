@@ -1,5 +1,6 @@
 /* ZENITUDE CONCIERGE — interactions (all pages). Called by templates.js after rendering. */
 window.ZenSite = { init() {
+  const L = (window.ZenLang && window.ZenLang.L) || ((en) => en);
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +57,7 @@ window.ZenSite = { init() {
       let userPaused = false;
       const setPlaying = (on) => {
         hero.classList.toggle('is-video-paused', !on);
-        if (toggleBtn) toggleBtn.setAttribute('aria-label', on ? 'Pause background video' : 'Play background video');
+        if (toggleBtn) toggleBtn.setAttribute('aria-label', on ? L('Pause background video', 'Mettre la vidéo en pause') : L('Play background video', 'Lire la vidéo'));
       };
       const tryPlay = () => heroVideo.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
       heroVideo.addEventListener('playing', () => { hero.classList.add('is-video-ready'); if (toggleBtn) toggleBtn.hidden = false; if (soundBtn) soundBtn.hidden = false; });
@@ -68,7 +69,7 @@ window.ZenSite = { init() {
       if (soundBtn) soundBtn.addEventListener('click', () => {
         heroVideo.muted = !heroVideo.muted;
         hero.classList.toggle('is-video-sound', !heroVideo.muted);
-        soundBtn.setAttribute('aria-label', heroVideo.muted ? 'Turn sound on' : 'Turn sound off');
+        soundBtn.setAttribute('aria-label', heroVideo.muted ? L('Turn sound on', 'Activer le son') : L('Turn sound off', 'Couper le son'));
         if (!heroVideo.muted && heroVideo.paused) tryPlay();
       });
       // Save battery/CPU: pause while the hero is off-screen.
@@ -104,7 +105,7 @@ window.ZenSite = { init() {
     const setMenu = (open) => {
       nav.classList.toggle('is-open', open);
       burger.setAttribute('aria-expanded', String(open));
-      burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      burger.setAttribute('aria-label', open ? L('Close menu', 'Fermer le menu') : L('Open menu', 'Ouvrir le menu'));
       document.body.style.overflow = open ? 'hidden' : '';
     };
     burger.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
@@ -237,7 +238,7 @@ window.ZenSite = { init() {
     quotes.forEach((_, i) => {
       const d = document.createElement('button');
       d.setAttribute('role', 'tab');
-      d.setAttribute('aria-label', `Show testimonial ${i + 1}`);
+      d.setAttribute('aria-label', L(`Show testimonial ${i + 1}`, `Afficher le témoignage ${i + 1}`));
       d.addEventListener('click', () => { go(i); restart(); });
       dotsWrap.appendChild(d);
     });
@@ -273,14 +274,15 @@ window.ZenSite = { init() {
       const opt = [...select.options].find((o) => o.value.toLowerCase() === wanted.toLowerCase());
       if (opt) select.value = opt.value;
       if (!message.value) message.value = stay
-        ? `I am interested in staying at ${stay}${params.get('region') ? ' (' + params.get('region') + ')' : ''}. Could you send me availability and rates for my dates?`
-        : `I would like to know more about ${wanted}.`;
+        ? L(`I am interested in staying at ${stay}${params.get('region') ? ' (' + params.get('region') + ')' : ''}. Could you send me availability and rates for my dates?`,
+            `Je suis intéressé(e) par un séjour à ${stay}${params.get('region') ? ' (' + params.get('region') + ')' : ''}. Pourriez-vous m'envoyer les disponibilités et les tarifs pour mes dates ?`)
+        : L(`I would like to know more about ${wanted}.`, `J'aimerais en savoir plus sur : ${wanted}.`);
     }
 
     const mailtoFallback = (d) => {
-      const body = [`Name: ${d.name}`, `Email: ${d.email}`, `Phone: ${d.phone || '-'}`, `Interest: ${d.interest}`,
-        `Arrival: ${d.date || '-'}`, `Guests: ${d.guests || '-'}`, '', d.message].join('\n');
-      location.href = `mailto:${form.dataset.email || 'info@zenitudeconcierge.com'}?subject=${encodeURIComponent('Enquiry — ' + d.interest)}&body=${encodeURIComponent(body)}`;
+      const body = [`${L('Name', 'Nom')}: ${d.name}`, `E-mail: ${d.email}`, `${L('Phone', 'Téléphone')}: ${d.phone || '-'}`, `${L('Interest', 'Intérêt')}: ${d.interest}`,
+        `${L('Arrival', 'Arrivée')}: ${d.date || '-'}`, `${L('Guests', 'Voyageurs')}: ${d.guests || '-'}`, '', d.message].join('\n');
+      location.href = `mailto:${form.dataset.email || 'info@zenitudeconcierge.com'}?subject=${encodeURIComponent(L('Enquiry — ', 'Demande — ') + d.interest)}&body=${encodeURIComponent(body)}`;
     };
 
     form.addEventListener('submit', async (e) => {
@@ -291,8 +293,8 @@ window.ZenSite = { init() {
         f.closest('.field').classList.toggle('is-invalid', bad);
         if (bad) ok = false;
       });
-      if (!ok) { note.textContent = 'Please complete the highlighted fields.'; return; }
-      if (form.elements.website.value || Date.now() - openedAt < 3000) { note.textContent = 'Thank you — your enquiry has been received.'; form.reset(); return; } // spam trap
+      if (!ok) { note.textContent = L('Please complete the highlighted fields.', 'Merci de compléter les champs en surbrillance.'); return; }
+      if (form.elements.website.value || Date.now() - openedAt < 3000) { note.textContent = L('Thank you — your enquiry has been received.', 'Merci — votre demande a bien été reçue.'); form.reset(); return; } // spam trap
 
       const f = form.elements;
       const d = {
@@ -302,19 +304,19 @@ window.ZenSite = { init() {
       };
       const btn = $('button[type="submit"]', form);
       btn.disabled = true;
-      note.textContent = 'Sending…';
+      note.textContent = L('Sending…', 'Envoi en cours…');
       try {
         const r = await window.ZenStore.addEnquiry(d);
         if (r.delivered) {
-          note.textContent = 'Thank you — your enquiry has been received. We will be in touch shortly.';
+          note.textContent = L('Thank you — your enquiry has been received. We will be in touch shortly.', 'Merci — votre demande a bien été reçue. Nous vous répondrons très vite.');
         } else {
-          note.textContent = 'Opening your email app to send the enquiry…';
+          note.textContent = L('Opening your email app to send the enquiry…', 'Ouverture de votre messagerie pour envoyer la demande…');
           mailtoFallback(d);
         }
         form.reset();
       } catch (err) {
         console.error(err);
-        note.textContent = 'Opening your email app to send the enquiry…';
+        note.textContent = L('Opening your email app to send the enquiry…', 'Ouverture de votre messagerie pour envoyer la demande…');
         mailtoFallback(d);
       } finally {
         btn.disabled = false;

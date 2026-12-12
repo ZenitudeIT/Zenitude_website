@@ -11,6 +11,9 @@
   let savedJSON = '';
   let route = 'dashboard';
   let enquiriesCache = [];
+  // Which language the forms edit. French values are stored next to the English ones as "<field>_fr".
+  let EDIT_LANG = (() => { try { return localStorage.getItem('zen-admin-lang') === 'fr' ? 'fr' : 'en'; } catch (e) { return 'en'; } })();
+  const TRANSLATABLE = ['text', 'textarea', 'strings'];
 
   /* ======================= helpers ======================= */
   function h(tag, attrs, ...kids) {
@@ -156,7 +159,18 @@
     team: {
       title: 'Team', icon: '☺', kind: 'list', desc: 'Everyone visible is shown side by side, at the same size, in the order of this list.',
       item: { name: 'New team member', role: '', published: false, photo: '', bio: '' }, labelKey: 'name', thumbKey: 'photo', subKey: 'role', itemName: 'team member',
-      fields: [T('name', 'Full name'), T('role', 'Job title'), TOG('published', 'Visible on website'), IMG('photo', 'Photo', { hint: 'Portrait photos work best; the face should be near the top.' }), TA('bio', 'Biography', { rows: 4 })],
+      fields: [T('name', 'Full name', { noTr: true }), T('role', 'Job title'), TOG('published', 'Visible on website'), IMG('photo', 'Photo', { hint: 'Portrait photos work best; the face should be near the top.' }), TA('bio', 'Biography', { rows: 4 })],
+    },
+    itineraries: {
+      title: 'Itineraries', icon: '↝', kind: 'list', page: 'itinerary', desc: 'Sample journeys: shown on the home page and each with its own day-by-day page.',
+      item: { name: 'New journey', slug: '', published: false, theme: 'mu', duration: '', idealFor: '', tagline: '', summary: '', heroImage: '', days: [], includes: [] }, labelKey: 'name', subKey: 'duration', itemName: 'journey',
+      fields: [T('name', 'Name'), { type: 'slug', key: 'slug', label: 'Page address', page: 'itinerary' }, TOG('published', 'Visible on website'),
+        SEL('theme', 'Colour theme (used when there is no photo)', [['mu', 'Lagoon turquoise'], ['ro', 'Soft green-blue'], ['re', 'Volcanic dusk'], ['mg', 'Baobab sunset']]),
+        T('duration', 'Duration', { hint: 'e.g. 8 days · 7 nights' }), T('idealFor', 'Ideal for', { hint: 'e.g. Couples, families' }),
+        T('tagline', 'Tagline'), TA('summary', 'Summary', { rows: 3, hint: 'Shown on the home page card and at the top of the page.' }),
+        IMG('heroImage', 'Header image'),
+        LIST('days', 'Day by day', [T('label', 'Day label (optional)', { hint: 'Leave empty for “Day 1, Day 2…”. Use e.g. “Days 9–10” to group days.' }), T('title', 'Title'), TA('text', 'What happens', { rows: 2 })], { label: '', title: '', text: '' }, { labelKey: 'title', subKey: 'text', itemName: 'day' }),
+        STR('includes', 'Included')],
     },
     teamWider: {
       title: 'Wider team', icon: '☷', kind: 'object', desc: 'The text-only section under the team photos on the Team page — roles, no names or pictures.',
@@ -168,20 +182,20 @@
     testimonials: {
       title: 'Testimonials', icon: '❝', kind: 'list', desc: 'Guest reviews shown in the slider.',
       item: { quote: '', author: '', context: '', rating: 5, published: false }, labelKey: 'author', subKey: 'quote', itemName: 'testimonial',
-      fields: [T('author', 'Guest name'), T('context', 'Context (e.g. "Four-day private journey")'), SEL('rating', 'Stars', [[5, '★★★★★'], [4, '★★★★'], [3, '★★★']], { number: true }), TOG('published', 'Visible on website'), TA('quote', 'Quote', { rows: 4, hint: 'Without quotation marks — they are added automatically.' })],
+      fields: [T('author', 'Guest name', { noTr: true }), T('context', 'Context (e.g. "Four-day private journey")'), SEL('rating', 'Stars', [[5, '★★★★★'], [4, '★★★★'], [3, '★★★']], { number: true }), TOG('published', 'Visible on website'), TA('quote', 'Quote', { rows: 4, hint: 'Without quotation marks — they are added automatically.' })],
     },
     stays: {
       title: 'Hotels & villas', icon: '⌂', kind: 'list', desc: 'Shown on the Stays pages — one list per coast. Choose the coast for each address.',
       item: { name: 'New hotel', region: 'north', area: '', type: 'Resort', budget: '', description: '', image: '', website: '', published: false }, labelKey: 'name', thumbKey: 'image', subKey: 'region', itemName: 'hotel or villa',
-      fields: [T('name', 'Name'),
+      fields: [T('name', 'Name', { noTr: true }),
         SEL('region', 'Coast', [['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West']]),
-        T('area', 'Area / village', { hint: 'e.g. Grand Baie, Belle Mare, Le Morne' }),
+        T('area', 'Area / village', { noTr: true, hint: 'e.g. Grand Baie, Belle Mare, Le Morne' }),
         SEL('type', 'Type', [['Resort', 'Resort'], ['Hotel', 'Hotel'], ['Boutique hotel', 'Boutique hotel'], ['Villas', 'Villas'], ['Private villa', 'Private villa'], ['Guesthouse', 'Guesthouse']]),
         SEL('budget', 'Budget level (optional)', [['', '— not shown —'], ['Comfort', 'Comfort'], ['Premium', 'Premium'], ['Luxury', 'Luxury'], ['Ultra-luxury', 'Ultra-luxury']]),
         TOG('published', 'Visible on website'),
         TA('description', 'Short description', { rows: 3 }),
         IMG('image', 'Photo', { hint: 'Use photos you have permission to use (e.g. from the hotel’s press kit).' }),
-        T('website', 'Hotel website (optional)', { hint: 'Full address starting with https://' })],
+        T('website', 'Hotel website (optional)', { noTr: true, hint: 'Full address starting with https://' })],
     },
     services: {
       title: 'Services', icon: '✦', kind: 'list', desc: 'The signature service cards on the home page.',
@@ -208,16 +222,17 @@
     settings: {
       title: 'Settings', icon: '⚙', kind: 'object', desc: 'Contact details, social links and SEO.',
       groups: [
-        ['Business', [T('siteName', 'Business name'), T('tagline', 'Tagline'), TA('metaDescription', 'Search engine description', { rows: 3, hint: 'Shown by Google under your site name. Aim for 150–160 characters.' })]],
-        ['Contact', [T('phone', 'Phone'), T('email', 'Public email (also receives enquiries by email)'), T('salesEmail', 'Sales / B2B email'), T('whatsapp', 'WhatsApp number', { hint: 'International format, e.g. +230 5xxx xxxx. Leave empty to hide.' }), TA('address', 'Address', { rows: 3 }), TA('hours', 'Opening hours', { rows: 2 }), T('mapQuery', 'Map location (address searched on Google Maps)')]],
-        ['Social', [T('facebook', 'Facebook URL'), T('instagram', 'Instagram URL'), T('linkedin', 'LinkedIn URL')]],
+        ['Business', [T('siteName', 'Business name', { noTr: true }), T('tagline', 'Tagline'), TA('metaDescription', 'Search engine description', { rows: 3, hint: 'Shown by Google under your site name. Aim for 150–160 characters.' })]],
+        ['Contact', [T('phone', 'Phone', { noTr: true }), T('email', 'Public email (also receives enquiries by email)', { noTr: true }), T('salesEmail', 'Sales / B2B email', { noTr: true }), TA('address', 'Address', { rows: 3 }), TA('hours', 'Opening hours', { rows: 2 }), T('mapQuery', 'Map location (address searched on Google Maps)', { noTr: true })]],
+        ['WhatsApp', [T('whatsapp', 'WhatsApp number', { noTr: true, hint: 'International format, e.g. +230 5xxx xxxx. When filled in, a WhatsApp button appears on every page. Leave empty to hide it.' }), TA('whatsappMessage', 'Pre-filled message', { rows: 2, hint: 'The visitor’s WhatsApp opens with this text already typed, ready to finish and send.' })]],
+        ['Social', [T('facebook', 'Facebook URL', { noTr: true }), T('instagram', 'Instagram URL', { noTr: true }), T('linkedin', 'LinkedIn URL', { noTr: true })]],
       ],
     },
   };
 
   const NAV = [
     ['Overview', [['dashboard', 'Dashboard', '◇'], ['enquiries', 'Enquiries', '✉']]],
-    ['Website', ['home', 'destinations', 'experiences', 'stays', 'team', 'teamWider', 'testimonials', 'services', 'regions', 'transfers', 'pages', 'settings'].map((k) => [k, SECTIONS[k].title, SECTIONS[k].icon])],
+    ['Website', ['home', 'destinations', 'itineraries', 'experiences', 'stays', 'team', 'teamWider', 'testimonials', 'services', 'regions', 'transfers', 'pages', 'settings'].map((k) => [k, SECTIONS[k].title, SECTIONS[k].icon])],
     ['Library', [['media', 'Media', '▣']]],
     ['System', [['backups', 'Backups & export', '↺'], ['account', 'Account', '⚿']]],
   ];
@@ -228,6 +243,21 @@
   }
 
   function renderField(obj, f, onLabelChange) {
+    const fr = EDIT_LANG === 'fr' && TRANSLATABLE.includes(f.type) && !f.noTr;
+    if (fr) {
+      // French: edit "<key>_fr" and show the English text underneath for reference.
+      const k = f.key + '_fr';
+      const en = obj[f.key];
+      const enText = Array.isArray(en) ? en.filter(Boolean).join(' · ') : String(en ?? '');
+      const ref = enText ? h('small', { class: 'f__en', text: 'English: ' + (enText.length > 220 ? enText.slice(0, 220) + '…' : enText) }) : null;
+      const setFr = (v) => { obj[k] = v; markDirty(); };
+      const label = f.label + ' — FR';
+      if (f.type === 'strings') return h('div', { class: 'f f--fr' }, h('span', { class: 'f__label', text: label }), stringsEditor(obj, k), ref);
+      const control = f.type === 'text'
+        ? h('input', { type: 'text', value: obj[k] ?? '', placeholder: enText.slice(0, 80), oninput: (e) => setFr(e.target.value) })
+        : h('textarea', { rows: f.rows, placeholder: enText.slice(0, 120), oninput: (e) => setFr(e.target.value) }, obj[k] ?? '');
+      return h('label', { class: 'f f--fr' }, h('span', { class: 'f__label', text: label }), control, ref);
+    }
     const set = (v) => { obj[f.key] = v; markDirty(); if (onLabelChange) onLabelChange(); };
     switch (f.type) {
       case 'text':
@@ -275,15 +305,15 @@
   }
 
   function stringsEditor(obj, key) {
-    if (!Array.isArray(obj[key])) obj[key] = [];
+    const list = () => (Array.isArray(obj[key]) ? obj[key] : (obj[key] = []));
     const wrap = h('div', { class: 'strings' });
     const draw = () => {
       wrap.replaceChildren(
-        ...obj[key].map((s, i) => h('div', { class: 'strings__row' },
+        ...(Array.isArray(obj[key]) ? obj[key] : []).map((s, i) => h('div', { class: 'strings__row' },
           h('input', { type: 'text', value: s, oninput: (e) => { obj[key][i] = e.target.value; markDirty(); } }),
           h('button', { class: 'icon-btn', type: 'button', title: 'Move up', disabled: i === 0, onclick: () => { [obj[key][i - 1], obj[key][i]] = [obj[key][i], obj[key][i - 1]]; markDirty(); draw(); } }, '↑'),
           h('button', { class: 'icon-btn icon-btn--danger', type: 'button', title: 'Remove', onclick: () => { obj[key].splice(i, 1); markDirty(); draw(); } }, '×'))),
-        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: () => { obj[key].push(''); markDirty(); draw(); [...wrap.querySelectorAll('.strings__row input')].pop()?.focus(); } }, '+ Add line'));
+        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: () => { list().push(''); markDirty(); draw(); [...wrap.querySelectorAll('.strings__row input')].pop()?.focus(); } }, '+ Add line'));
     };
     draw();
     return wrap;
@@ -410,6 +440,16 @@
           h('button', { class: 'icon-btn top__menu', 'aria-label': 'Menu', onclick: () => document.body.classList.toggle('side-open') }, '☰'),
           h('div', { class: 'top__title' }, h('h1', { id: 'pageTitle' }), h('p', { id: 'pageDesc', class: 'muted' })),
           h('div', { class: 'top__actions' },
+            h('div', { class: 'edit-lang', role: 'group', 'aria-label': 'Editing language' },
+              h('span', { class: 'edit-lang__label', text: 'Editing' }),
+              ...[['en', 'English'], ['fr', 'Français']].map(([code, name]) => h('button', {
+                type: 'button', class: 'edit-lang__btn' + (EDIT_LANG === code ? ' is-active' : ''), dataset: { lang: code },
+                onclick: () => {
+                  EDIT_LANG = code;
+                  try { localStorage.setItem('zen-admin-lang', code); } catch (e) {}
+                  document.querySelectorAll('.edit-lang__btn').forEach((b) => b.classList.toggle('is-active', b.dataset.lang === code));
+                  go();
+                } }, name))),
             h('span', { class: 'unsaved', text: 'Unsaved changes' }),
             h('button', { class: 'btn btn--ghost', id: 'discardBtn', onclick: discard }, 'Discard changes'),
             h('button', { class: 'btn btn--primary', id: 'saveBtn', disabled: true, onclick: save }, LOCAL ? 'Save' : 'Save & publish'))),
@@ -440,6 +480,9 @@
     view.replaceChildren();
     window.scrollTo(0, 0);
     const banner = demoBanner(); if (banner) view.append(banner);
+    if (EDIT_LANG === 'fr' && SECTIONS[route]) view.append(h('div', { class: 'fr-banner' },
+      h('strong', { text: 'You are editing the French version.' }),
+      ' Each text field shows the English original underneath. Empty French fields show the English text on the French site. Photos, links, page addresses and on/off switches are shared by both languages — switch to English to change them.'));
     const views = { dashboard: viewDashboard, enquiries: viewEnquiries, media: viewMedia, backups: viewBackups, account: viewAccount };
     const run = views[route] || (SECTIONS[route] && ((v) => viewSection(v, route)));
     if (!run) { location.hash = '#dashboard'; return; }

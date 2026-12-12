@@ -24,6 +24,30 @@
   };
   /* One-time content updates. Each runs once per saved content (its id is recorded in
      content._migrations), so anything changed later in the admin is never overwritten. */
+  // Adds the French texts from data/content.js to saved content — but only where the saved
+  // English text is still identical to the default, so a translation always matches its text.
+  const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  const sameItem = (a, b) => ['slug', 'key', 'name', 'title', 'author', 'label'].some((k) => a[k] !== undefined && a[k] === b[k]);
+  function seedFrench(live, def) {
+    if (Array.isArray(live) && Array.isArray(def)) {
+      def.forEach((d) => { if (!isObj(d)) return; const l = live.find((x) => isObj(x) && sameItem(x, d)); if (l) seedFrench(l, d); });
+      return;
+    }
+    if (!isObj(live) || !isObj(def)) return;
+    for (const k of Object.keys(def)) {
+      if (k.endsWith('_fr')) {
+        const base = k.slice(0, -3);
+        if (live[k] === undefined && JSON.stringify(live[base]) === JSON.stringify(def[base])) live[k] = clone(def[k]);
+      } else if (def[k] && typeof def[k] === 'object' && live[k] && typeof live[k] === 'object') {
+        seedFrench(live[k], def[k]);
+      }
+    }
+  }
+  // New fields inside existing sections (e.g. settings.whatsappMessage) get their default value.
+  const fillNewFields = (c) => ['settings', 'home', 'teamWider'].forEach((sec) => {
+    if (!isObj(c[sec]) || !isObj(DEFAULT[sec])) return;
+    for (const k of Object.keys(DEFAULT[sec])) if (!(k in c[sec]) && !k.endsWith('_fr')) c[sec][k] = clone(DEFAULT[sec][k]);
+  });
   const MIGRATIONS = [
     ['2026-11-hide-experiences', (c) => { (c.experiences || []).forEach((x) => { x.published = false; }); }],
     ['2026-11-hide-rodrigues', (c) => { (c.destinations || []).forEach((d) => { if (d.slug === 'rodrigues') d.published = false; }); }],
@@ -33,6 +57,8 @@
       const i = s.findIndex((x) => /personal excellence/i.test(x.title || ''));
       if (i > -1 && s.length >= 3 && i !== 1) { const [x] = s.splice(i, 1); s.splice(1, 0, x); }
     }],
+    ['2026-12-new-fields', fillNewFields],
+    ['2026-12-french-v1', (c) => seedFrench(c, DEFAULT)],
   ];
   const migrate = (c) => {
     if (!Array.isArray(c._migrations)) c._migrations = [];

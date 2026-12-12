@@ -2,9 +2,13 @@
    ZENITUDE CONCIERGE — page templates
    Renders every page from the content returned by ZenStore.
    All content is escaped before it touches the page.
+   Interface text is bilingual through L('English', 'Français').
    ========================================================= */
 (function () {
   'use strict';
+
+  const { L, lang } = window.ZenLang;
+  const FR = lang === 'fr';
 
   /* ---------- safe helpers ---------- */
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,17 +40,24 @@
   const pub = (arr) => (arr || []).filter((x) => x && x.published !== false);
   const pad = (n) => String(n).padStart(2, '0');
   const telHref = (p) => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
+  const lowerFirst = (s) => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
   const A = 'assets/img/';
 
   const PAGE = document.body.dataset.page || 'home';
   const home = (hash) => (PAGE === 'home' ? '#' + hash : 'index.html#' + hash);
   const destUrl = (slug) => 'destination.html?slug=' + encodeURIComponent(slug);
   const expUrl = (slug) => 'experience.html?slug=' + encodeURIComponent(slug);
+  const itinUrl = (slug) => 'itinerary.html?slug=' + encodeURIComponent(slug);
   const enquireUrl = (topic) => 'index.html?enquire=' + encodeURIComponent(topic) + '#contact';
   const staysUrl = (key) => 'stays.html?region=' + encodeURIComponent(key);
-  const stayEnquireUrl = (stay, region) => 'index.html?enquire=Accommodation&stay=' + encodeURIComponent(stay) + (region ? '&region=' + encodeURIComponent(region) : '') + '#contact';
+  const ACCOMMODATION = L('Accommodation', 'Hébergement');
+  const stayEnquireUrl = (stay, region) => 'index.html?enquire=' + encodeURIComponent(ACCOMMODATION) + '&stay=' + encodeURIComponent(stay) + (region ? '&region=' + encodeURIComponent(region) : '') + '#contact';
   const REGION_ORDER = ['north', 'east', 'south', 'west'];
-  const cap = (k) => String(k || '').charAt(0).toUpperCase() + String(k || '').slice(1);
+  const DIR = { north: L('North', 'Nord'), east: L('East', 'Est'), south: L('South', 'Sud'), west: L('West', 'Ouest') };
+  const BUDGET_FR = { Comfort: 'Confort', Premium: 'Premium', Luxury: 'Luxe', 'Ultra-luxury': 'Ultra-luxe' };
+  const TYPE_FR = { Resort: 'Hôtel-resort', Hotel: 'Hôtel', 'Boutique hotel': 'Hôtel de charme', Villas: 'Villas', 'Private villa': 'Villa privée', Guesthouse: "Maison d'hôtes" };
+  // "in the West" / "dans l'Ouest"
+  const regionIn = (r) => FR ? 'dans ' + lowerFirst(r.title || DIR[r.key]) : String(r.title || DIR[r.key]).replace(/^the\s+/i, 'the ');
 
   const ICONS = {
     air: '<path d="M8 36h34l10-8M20 36l-6 10M30 36v8M22 28h22a6 6 0 0 1 6 6M12 22h30M27 22v6"/>',
@@ -59,46 +70,64 @@
   const icon = (n) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[n] || ICONS.compass}</svg>`;
 
   /* ---------- header & footer ---------- */
+  function langSwitch() {
+    return `<div class="lang-switch" role="group" aria-label="${L('Language', 'Langue')}">${window.ZenLang.SUPPORTED.map((l) =>
+      `<a href="${esc(window.ZenLang.urlFor(l))}" hreflang="${l}" lang="${l}"${l === lang ? ' class="is-active" aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('<span aria-hidden="true">|</span>')}</div>`;
+  }
+
   function header(c, active) {
     const S = c.settings || {};
     const drop = (items, url) => items.map((x) => `<a href="${esc(url(x.slug))}">${esc(x.name)}</a>`).join('');
+    const itins = pub(c.itineraries);
     return `
   <header class="header" id="header">
     <div class="header__inner container">
-      <a href="index.html" class="header__brand" aria-label="${esc(S.siteName)} — home">
+      <a href="index.html" class="header__brand" aria-label="${esc(S.siteName)} — ${L('home', 'accueil')}">
         <img src="${A}emblem-white.png" alt="" class="brand__emblem brand--light" />
         <img src="${A}emblem-green.png" alt="" class="brand__emblem brand--dark" />
         <img src="${A}wordmark-white.png" alt="${esc(S.siteName)}" class="brand__word brand--light" />
         <img src="${A}wordmark-green.png" alt="" class="brand__word brand--dark" />
       </a>
-      <nav class="nav" id="nav" aria-label="Main">
-        <a href="${home('about')}">About</a>
-        <a href="${home('services')}">Services</a>
+      <nav class="nav" id="nav" aria-label="${L('Main', 'Principal')}">
+        <a href="${home('about')}">${L('About', 'À propos')}</a>
+        <a href="${home('services')}">${L('Services', 'Services')}</a>
         ${pub(c.experiences).length ? `<div class="nav__group${active === 'experiences' ? ' is-active' : ''}">
-          <a href="${home('experiences')}" class="nav__parent">Experiences</a>
+          <a href="${home('experiences')}" class="nav__parent">${L('Experiences', 'Expériences')}</a>
           <div class="nav__drop">${drop(pub(c.experiences), expUrl)}</div>
         </div>` : ''}
         <div class="nav__group${active === 'destinations' ? ' is-active' : ''}">
-          <a href="${home('destinations')}" class="nav__parent">Destinations</a>
+          <a href="${home('destinations')}" class="nav__parent">${L('Destinations', 'Destinations')}</a>
           <div class="nav__drop">${drop(pub(c.destinations), destUrl)}</div>
         </div>
+        ${itins.length ? `<div class="nav__group${active === 'itineraries' ? ' is-active' : ''}">
+          <a href="${home('journeys')}" class="nav__parent">${L('Journeys', 'Voyages')}</a>
+          <div class="nav__drop">${drop(itins, itinUrl)}</div>
+        </div>` : ''}
         <div class="nav__group${active === 'stays' ? ' is-active' : ''}">
-          <a href="${staysUrl((c.regions && c.regions[0] && c.regions[0].key) || 'north')}" class="nav__parent">Stays</a>
-          <div class="nav__drop">${(c.regions || []).filter((r) => REGION_ORDER.includes(r.key)).map((r) => `<a href="${esc(staysUrl(r.key))}">${esc(r.title || cap(r.key))}</a>`).join('')}</div>
+          <a href="${staysUrl((c.regions && c.regions[0] && c.regions[0].key) || 'north')}" class="nav__parent">${L('Stays', 'Séjours')}</a>
+          <div class="nav__drop">${(c.regions || []).filter((r) => REGION_ORDER.includes(r.key)).map((r) => `<a href="${esc(staysUrl(r.key))}">${esc(r.title || DIR[r.key])}</a>`).join('')}</div>
         </div>
-        <a href="team.html"${active === 'team' ? ' class="is-current"' : ''}>Team</a>
+        <a href="team.html"${active === 'team' ? ' class="is-current"' : ''}>${L('Team', 'Équipe')}</a>
         <a href="${home('b2b')}">B2B</a>
-        <a href="${home('contact')}" class="nav__cta">Enquire</a>
+        <a href="${home('contact')}" class="nav__cta">${L('Enquire', 'Contact')}</a>
+        ${langSwitch()}
       </nav>
-      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+      <button class="burger" id="burger" aria-label="${L('Open menu', 'Ouvrir le menu')}" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
     </div>
   </header>`;
   }
 
+  function whatsappHref(S) {
+    const num = String(S.whatsapp || '').replace(/\D+/g, '');
+    if (!num) return '';
+    const msg = String(S.whatsappMessage || '').trim();
+    return 'https://wa.me/' + num + (msg ? '?text=' + encodeURIComponent(msg + ' ') : '');
+  }
+
   function footer(c) {
     const S = c.settings || {};
-    const social = [['Facebook', safeUrl(S.facebook)], ['Instagram', safeUrl(S.instagram)], ['LinkedIn', safeUrl(S.linkedin)],
-      ['WhatsApp', S.whatsapp ? 'https://wa.me/' + String(S.whatsapp).replace(/\D+/g, '') : '']].filter(([, u]) => u);
+    const wa = whatsappHref(S);
+    const social = [['Facebook', safeUrl(S.facebook)], ['Instagram', safeUrl(S.instagram)], ['LinkedIn', safeUrl(S.linkedin)], ['WhatsApp', wa]].filter(([, u]) => u);
     return `
   <footer class="footer">
     <div class="container">
@@ -108,66 +137,74 @@
           <p class="footer__contact"><a href="${esc(telHref(S.phone))}">${esc(S.phone)}</a><br /><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></p>
         </div>
         <div class="footer__cols">
-          <div><h4>Explore</h4>
-            <a href="${home('about')}">About us</a><a href="team.html">Our team</a><a href="${home('services')}">Services</a><a href="${staysUrl('north')}">Hotels &amp; villas</a>
-            ${pub(c.experiences).map((x) => `<a href="${esc(expUrl(x.slug))}">${esc(x.name)} experiences</a>`).join('')}
+          <div><h4>${L('Explore', 'Explorer')}</h4>
+            <a href="${home('about')}">${L('About us', 'À propos')}</a><a href="team.html">${L('Our team', 'Notre équipe')}</a><a href="${home('services')}">${L('Services', 'Services')}</a><a href="${staysUrl('north')}">${L('Hotels &amp; villas', 'Hôtels &amp; villas')}</a>
+            ${pub(c.itineraries).length ? `<a href="${home('journeys')}">${L('Sample journeys', 'Exemples de voyages')}</a>` : ''}
+            ${pub(c.experiences).map((x) => `<a href="${esc(expUrl(x.slug))}">${esc(L(x.name + ' experiences', 'Expériences ' + x.name))}</a>`).join('')}
           </div>
-          <div><h4>Destinations</h4>${pub(c.destinations).map((d) => `<a href="${esc(destUrl(d.slug))}">${esc(d.name)}</a>`).join('')}</div>
-          <div><h4>Follow</h4>${social.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join('')}</div>
+          <div><h4>${L('Destinations', 'Destinations')}</h4>${pub(c.destinations).map((d) => `<a href="${esc(destUrl(d.slug))}">${esc(d.name)}</a>`).join('')}</div>
+          <div><h4>${L('Follow', 'Suivez-nous')}</h4>${social.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join('')}</div>
         </div>
       </div>
       <div class="footer__bottom">
-        <p>© ${new Date().getFullYear()} ${esc(S.siteName)}. All rights reserved.</p>
-        <p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p>
+        <p>© ${new Date().getFullYear()} ${esc(S.siteName)}. ${L('All rights reserved.', 'Tous droits réservés.')}</p>
+        <p><a href="privacy.html">${L('Privacy Policy', 'Confidentialité')}</a> · <a href="terms.html">${L('Terms', 'Conditions')}</a></p>
       </div>
     </div>
   </footer>
-  <a href="#top" class="to-top" id="toTop" aria-label="Back to top"><img src="${A}emblem-white.png" alt="" /></a>`;
+  ${wa ? `<a href="${esc(wa)}" class="wa-btn" target="_blank" rel="noopener" aria-label="${L('Chat with us on WhatsApp', 'Discuter avec nous sur WhatsApp')}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.6 18.7z"/><path d="M9.2 8.6c.2-.5.6-.5.9-.5h.4c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.4.5c-.1.1-.1.3 0 .5.6 1 1.4 1.8 2.4 2.3.2.1.4.1.5-.1l.5-.6c.1-.2.4-.2.6-.1l1.4.7c.2.1.3.3.3.5 0 .5-.2 1.1-.7 1.4-.6.4-1.5.5-2.6.1-2-.8-3.5-2.4-4.3-4.3-.4-1.2-.3-2.1 0-2.8z"/></svg>
+    <span class="wa-btn__label">WhatsApp</span>
+  </a>` : ''}
+  <a href="#top" class="to-top${wa ? ' to-top--raised' : ''}" id="toTop" aria-label="${L('Back to top', 'Retour en haut')}"><img src="${A}emblem-white.png" alt="" /></a>`;
   }
 
   /* ---------- contact (home) ---------- */
   function contact(c) {
     const S = c.settings || {};
-    const interests = ['Private Butler / Concierge', 'Yacht Charter & Fishing',
-      ...pub(c.experiences).map((x) => x.name + ' experiences'), ...pub(c.destinations).map((d) => d.name),
-      'Transfers', 'Accommodation', 'B2B Partnership', 'Other'];
+    const interests = [L('Private Butler / Concierge', 'Majordome privé / Conciergerie'), L('Yacht Charter & Fishing', 'Yacht & pêche au gros'),
+      ...pub(c.experiences).map((x) => L(x.name + ' experiences', 'Expériences ' + x.name)),
+      ...pub(c.destinations).map((d) => d.name),
+      ...pub(c.itineraries).map((t) => t.name),
+      L('Transfers', 'Transferts'), ACCOMMODATION, L('B2B Partnership', 'Partenariat B2B'), L('Other', 'Autre')];
     return `
     <section class="contact section" id="contact">
       <div class="container contact__grid">
         <div class="contact__info">
-          <p class="eyebrow reveal">Contact</p>
-          <h2 class="section__title reveal">Let us craft <em>your experience</em></h2>
-          <p class="reveal">Tell us what you have in mind — we'll respond with a tailored proposal.</p>
+          <p class="eyebrow reveal">${L('Contact', 'Contact')}</p>
+          <h2 class="section__title reveal">${L('Let us craft <em>your experience</em>', 'Créons ensemble <em>votre expérience</em>')}</h2>
+          <p class="reveal">${L("Tell us what you have in mind — we'll respond with a tailored proposal.", 'Dites-nous ce que vous avez en tête — nous vous répondrons avec une proposition sur mesure.')}</p>
           <dl class="details reveal">
-            <div><dt>Telephone</dt><dd><a href="${esc(telHref(S.phone))}">${esc(S.phone)}</a></dd></div>
-            <div><dt>Email</dt><dd><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></dd></div>
-            <div><dt>Office</dt><dd>${esc(S.address).replace(/\n/g, '<br>')}</dd></div>
-            <div><dt>Hours</dt><dd>${esc(S.hours).replace(/\n/g, '<br>')}</dd></div>
+            <div><dt>${L('Telephone', 'Téléphone')}</dt><dd><a href="${esc(telHref(S.phone))}">${esc(S.phone)}</a></dd></div>
+            <div><dt>${L('Email', 'E-mail')}</dt><dd><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></dd></div>
+            ${whatsappHref(S) ? `<div><dt>WhatsApp</dt><dd><a href="${esc(whatsappHref(S))}" target="_blank" rel="noopener">${esc(S.whatsapp)}</a></dd></div>` : ''}
+            <div><dt>${L('Office', 'Bureau')}</dt><dd>${esc(S.address).replace(/\n/g, '<br>')}</dd></div>
+            <div><dt>${L('Hours', 'Horaires')}</dt><dd>${esc(S.hours).replace(/\n/g, '<br>')}</dd></div>
           </dl>
         </div>
         <form class="form reveal" id="contactForm" novalidate data-email="${esc(S.email)}">
           <div class="form__row">
-            <label class="field"><input type="text" name="name" placeholder=" " required maxlength="120" /><span>Full name</span></label>
-            <label class="field"><input type="email" name="email" placeholder=" " required maxlength="160" /><span>Email address</span></label>
+            <label class="field"><input type="text" name="name" placeholder=" " required maxlength="120" /><span>${L('Full name', 'Nom complet')}</span></label>
+            <label class="field"><input type="email" name="email" placeholder=" " required maxlength="160" /><span>${L('Email address', 'Adresse e-mail')}</span></label>
           </div>
           <div class="form__row">
-            <label class="field"><input type="tel" name="phone" placeholder=" " maxlength="40" /><span>Phone (optional)</span></label>
+            <label class="field"><input type="tel" name="phone" placeholder=" " maxlength="40" /><span>${L('Phone (optional)', 'Téléphone (facultatif)')}</span></label>
             <label class="field field--select">
               <select name="interest" required><option value="" disabled selected hidden></option>${interests.map((o) => `<option>${esc(o)}</option>`).join('')}</select>
-              <span>I'm interested in</span>
+              <span>${L("I'm interested in", 'Je suis intéressé(e) par')}</span>
             </label>
           </div>
           <div class="form__row">
-            <label class="field"><input type="date" name="date" placeholder=" " /><span>Arrival date</span></label>
-            <label class="field"><input type="number" name="guests" min="1" max="500" placeholder=" " /><span>Guests</span></label>
+            <label class="field"><input type="date" name="date" placeholder=" " /><span>${L('Arrival date', "Date d'arrivée")}</span></label>
+            <label class="field"><input type="number" name="guests" min="1" max="500" placeholder=" " /><span>${L('Guests', 'Voyageurs')}</span></label>
           </div>
-          <label class="field"><textarea name="message" rows="4" placeholder=" " required maxlength="4000"></textarea><span>Tell us about your plans</span></label>
+          <label class="field"><textarea name="message" rows="4" placeholder=" " required maxlength="4000"></textarea><span>${L('Tell us about your plans', 'Parlez-nous de votre projet')}</span></label>
           <label class="hp" aria-hidden="true">Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
-          <button type="submit" class="btn btn--green btn--full">Send enquiry</button>
+          <button type="submit" class="btn btn--green btn--full">${L('Send enquiry', 'Envoyer la demande')}</button>
           <p class="form__note" id="formNote" role="status"></p>
         </form>
       </div>
-      ${S.mapQuery ? `<div class="map container reveal"><iframe title="Office location" src="https://maps.google.com/maps?q=${esc(encodeURIComponent(S.mapQuery))}&amp;z=15&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>` : ''}
+      ${S.mapQuery ? `<div class="map container reveal"><iframe title="${L('Office location', 'Emplacement du bureau')}" src="https://maps.google.com/maps?q=${esc(encodeURIComponent(S.mapQuery))}&amp;z=15&amp;hl=${lang}&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>` : ''}
     </section>`;
   }
 
@@ -177,7 +214,7 @@
             <img src="${A}emblem-white.png" alt="" class="frame__fallback-emblem" />
           </div>`;
 
-  /* ---------- four-coasts compass (home + Mauritius page) ---------- */
+  /* ---------- four-coasts compass (Mauritius page) ---------- */
   function compassSection(c, id) {
     const regions = c.regions || [];
     if (!regions.length) return '';
@@ -187,21 +224,49 @@
     <section class="stays section" id="${id}">
       <div class="container">
         <div class="section__head">
-          <p class="eyebrow reveal">Accommodation</p>
-          <h2 class="section__title reveal">Four coasts, <em>one compass</em></h2>
-          <p class="section__intro reveal">We help you select the perfect hotel or villa within your budget. Choose a coast of Mauritius to explore.</p>
+          <p class="eyebrow reveal">${ACCOMMODATION}</p>
+          <h2 class="section__title reveal">${L('Four coasts, <em>one compass</em>', 'Quatre côtes, <em>une boussole</em>')}</h2>
+          <p class="section__intro reveal">${L('We help you select the perfect hotel or villa within your budget. Choose a coast of Mauritius to explore.', "Nous vous aidons à choisir l'hôtel ou la villa idéale selon votre budget. Choisissez une côte de Maurice à explorer.")}</p>
         </div>
         <div class="compass reveal">
           <div class="compass__wheel">
             <img src="${A}emblem-green.png" alt="" class="compass__emblem" id="compassEmblem" />
-            ${regions.filter((r) => pos[r.key]).map((r, i) => `<button class="compass__pt compass__pt--${pos[r.key]}${i === 0 ? ' is-active' : ''}" data-key="${esc(r.key)}" data-title="${esc(r.title)}" data-kicker="${esc(r.kicker)}" data-desc="${esc(r.desc)}" data-rot="${rot[r.key]}">${esc(r.key[0].toUpperCase() + r.key.slice(1))}</button>`).join('')}
+            ${regions.filter((r) => pos[r.key]).map((r, i) => `<button class="compass__pt compass__pt--${pos[r.key]}${i === 0 ? ' is-active' : ''}" data-key="${esc(r.key)}" data-title="${esc(r.title)}" data-kicker="${esc(r.kicker)}" data-desc="${esc(r.desc)}" data-rot="${rot[r.key]}">${esc(DIR[r.key])}</button>`).join('')}
           </div>
           <div class="compass__panel" aria-live="polite">
             <p class="compass__kicker" id="regionKicker">${esc(r0.kicker)}</p>
             <h3 class="compass__title" id="regionTitle">${esc(r0.title)}</h3>
             <p class="compass__desc" id="regionDesc">${esc(r0.desc)}</p>
-            <a href="${esc(staysUrl(r0.key || 'north'))}" class="btn btn--green" id="stayLink">Find my stay</a>
+            <a href="${esc(staysUrl(r0.key || 'north'))}" class="btn btn--green" id="stayLink">${L('Find my stay', 'Trouver mon séjour')}</a>
           </div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /* ---------- sample journeys (home) ---------- */
+  function journeysSection(c) {
+    const items = pub(c.itineraries);
+    if (!items.length) return '';
+    return `
+    <section class="journeys section" id="journeys">
+      <div class="container">
+        <div class="section__head section__head--split">
+          <div><p class="eyebrow reveal">${L('Sample journeys', 'Exemples de voyages')}</p><h2 class="section__title reveal">${L('Itineraries to <em>inspire you</em>', 'Des itinéraires pour <em>vous inspirer</em>')}</h2></div>
+          <p class="section__intro reveal">${L('Ideas to start from — every journey is then tailored to your dates, budget and pace.', 'Des idées pour commencer — chaque voyage est ensuite adapté à vos dates, votre budget et votre rythme.')}</p>
+        </div>
+        <div class="journey-cards">${items.map((t) => { const pic = img(t.heroImage); return `
+          <a class="journey-card journey-card--${esc(t.theme || 'mu')} reveal" href="${esc(itinUrl(t.slug))}">
+            <div class="journey-card__art${pic ? ' has-photo' : ''}"${pic ? ` style="${esc('background-image:' + cssUrl(pic))}"` : ''}>
+              <span class="journey-card__duration">${esc(t.duration)}</span>
+            </div>
+            <div class="journey-card__body">
+              <p class="journey-card__for">${esc(t.idealFor)}</p>
+              <h3>${esc(t.name)}</h3>
+              <p>${esc(t.summary)}</p>
+              <span class="dest__more">${L('View the journey →', 'Voir le voyage →')}</span>
+            </div>
+          </a>`; }).join('')}
         </div>
       </div>
     </section>`;
@@ -239,19 +304,19 @@
         <div class="hero__bottom">
         ${H.heroLead ? `<p class="hero__lead reveal${titleLines.length ? '' : ' hero__lead--big'}">${rich(H.heroLead)}</p>` : ''}
         <div class="hero__actions reveal">
-          <a href="#contact" class="btn btn--gold">Plan your experience</a>
-          <a href="#services" class="btn btn--ghost">Discover our services</a>
+          <a href="#contact" class="btn btn--gold">${L('Plan your experience', 'Planifier votre expérience')}</a>
+          <a href="#services" class="btn btn--ghost">${L('Discover our services', 'Découvrir nos services')}</a>
         </div>
         </div>
       </div>
-      <a href="#about" class="hero__scroll" aria-label="Scroll to content"><span>Scroll</span><i></i></a>
+      <a href="#about" class="hero__scroll" aria-label="${L('Scroll to content', 'Faire défiler')}"><span>${L('Scroll', 'Défiler')}</span><i></i></a>
       ${video ? `
       <div class="hero__vctrl">
-        <button type="button" class="hero__vbtn" data-video="toggle" aria-label="Pause background video" hidden>
+        <button type="button" class="hero__vbtn" data-video="toggle" aria-label="${L('Pause background video', 'Mettre la vidéo en pause')}" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg>
         </button>
         ${H.heroVideoSound === 'yes' ? `
-        <button type="button" class="hero__vbtn" data-video="sound" aria-label="Turn sound on" hidden>
+        <button type="button" class="hero__vbtn" data-video="sound" aria-label="${L('Turn sound on', 'Activer le son')}" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="i-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="i-off" d="M17 9l5 6M22 9l-5 6"/></svg>
         </button>` : ''}
       </div>` : ''}
@@ -262,7 +327,7 @@
     <section class="about section" id="about">
       <div class="container about__grid">
         <div class="about__media reveal">
-          ${frame(H.aboutImage, 'A Zenitude Concierge representative welcoming guests')}
+          ${frame(H.aboutImage, L('A Zenitude Concierge representative welcoming guests', 'Une représentante de Zenitude Concierge accueille des clients'))}
           <div class="about__badge"><img src="${A}emblem-gold.png" alt="" /><span>${esc(H.aboutBadge).replace(/\n/g, '<br>')}</span></div>
         </div>
         <div class="about__text">
@@ -270,10 +335,10 @@
           <h2 class="section__title reveal">${rich(H.aboutTitle)}</h2>
           ${paras(H.aboutText, 'reveal')}
           <ul class="stats reveal">
-            <li><strong data-count="${dests.length}">${dests.length}</strong><span>Island<br />destinations</span></li>
-            <li><strong>24/7</strong><span>Tailored<br />assistance</span></li>
-            ${exps.length ? `<li><strong data-count="${exps.length}">${exps.length}</strong><span>Realms —<br />air, land &amp; sea</span></li>`
-              : `<li><strong data-count="${regions.length}">${regions.length}</strong><span>Coasts of<br />Mauritius</span></li>`}
+            <li><strong data-count="${dests.length}">${dests.length}</strong><span>${L('Island<br />destinations', 'Destinations<br />insulaires')}</span></li>
+            <li><strong>24/7</strong><span>${L('Tailored<br />assistance', 'Assistance<br />sur mesure')}</span></li>
+            ${exps.length ? `<li><strong data-count="${exps.length}">${exps.length}</strong><span>${L('Realms —<br />air, land &amp; sea', 'Univers —<br />air, terre &amp; mer')}</span></li>`
+              : `<li><strong data-count="${regions.length}">${regions.length}</strong><span>${L('Coasts of<br />Mauritius', 'Côtes de<br />Maurice')}</span></li>`}
           </ul>
         </div>
       </div>
@@ -282,7 +347,7 @@
     <section class="services section section--cream" id="services">
       <div class="container">
         <div class="section__head">
-          <p class="eyebrow reveal">Signature Luxury Services</p>
+          <p class="eyebrow reveal">${L('Signature Luxury Services', 'Services de luxe signature')}</p>
           <h2 class="section__title reveal">${rich(H.servicesTitle)}</h2>
           <p class="section__intro reveal">${esc(H.servicesIntro)}</p>
         </div>
@@ -302,54 +367,56 @@
       <div class="container">
         ${exps.length ? `
         <div class="section__head section__head--split">
-          <div><p class="eyebrow eyebrow--light reveal">Experiences</p><h2 class="section__title reveal">By air, by land, <em>by sea</em></h2></div>
-          <p class="section__intro reveal">Choose your element. We orchestrate the rest — the timing, the people, the small details that turn an outing into a memory.</p>
+          <div><p class="eyebrow eyebrow--light reveal">${L('Experiences', 'Expériences')}</p><h2 class="section__title reveal">${L('By air, by land, <em>by sea</em>', 'Par les airs, sur terre, <em>en mer</em>')}</h2></div>
+          <p class="section__intro reveal">${L('Choose your element. We orchestrate the rest — the timing, the people, the small details that turn an outing into a memory.', 'Choisissez votre élément. Nous orchestrons le reste — le bon moment, les bonnes personnes, ces petits détails qui transforment une sortie en souvenir.')}</p>
         </div>
         <div class="realms">${exps.map((x, i) => `
           <article class="realm realm--${esc(x.slug)} reveal" tabindex="0">
             <div class="realm__bg"${img(x.heroImage) ? ` style="${esc(`background-image:linear-gradient(180deg,rgba(15,34,17,.15),rgba(15,34,17,.55)),${cssUrl(img(x.heroImage))};background-size:cover;background-position:center`)}"` : ''}></div>
             <span class="realm__idx">${pad(i + 1)}</span>
             <span class="realm__icon">${icon(x.slug)}</span>
-            <div class="realm__body"><h3>${esc(x.name)}</h3><p>${esc(x.summary)}</p><a href="${esc(expUrl(x.slug))}" class="link">Explore ${esc(String(x.name).toLowerCase())}</a></div>
+            <div class="realm__body"><h3>${esc(x.name)}</h3><p>${esc(x.summary)}</p><a href="${esc(expUrl(x.slug))}" class="link">${L('Explore', 'Découvrir')}</a></div>
           </article>`).join('')}
         </div>` : `
-        <div class="section__head"><p class="eyebrow eyebrow--light reveal">Transfers</p><h2 class="section__title reveal">Arrive and travel <em>in style</em></h2></div>`}
+        <div class="section__head"><p class="eyebrow eyebrow--light reveal">${L('Transfers', 'Transferts')}</p><h2 class="section__title reveal">${L('Arrive and travel <em>in style</em>', 'Arrivez et voyagez <em>avec style</em>')}</h2></div>`}
         ${(c.transfers || []).length ? `<div class="transfers">${c.transfers.map((t, i) => `
-          <div class="transfer${i % 2 ? ' transfer--gold' : ''} reveal"><p class="eyebrow eyebrow--light">Transfers</p><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p></div>`).join('')}</div>` : ''}
+          <div class="transfer${i % 2 ? ' transfer--gold' : ''} reveal"><p class="eyebrow eyebrow--light">${L('Transfers', 'Transferts')}</p><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p></div>`).join('')}</div>` : ''}
       </div>
     </section>` : ''}
 
     <section class="destinations section section--cream" id="destinations">
       <div class="container">
         <div class="section__head section__head--split">
-          <div><p class="eyebrow reveal">Destinations</p><h2 class="section__title reveal">Islands of the <em>Indian Ocean</em></h2></div>
-          <p class="section__intro reveal">${dests.length} extraordinary destinations, one trusted partner on the ground.</p>
+          <div><p class="eyebrow reveal">${L('Destinations', 'Destinations')}</p><h2 class="section__title reveal">${L('Islands of the <em>Indian Ocean</em>', "Les îles de <em>l'océan Indien</em>")}</h2></div>
+          <p class="section__intro reveal">${L(`${dests.length} extraordinary destinations, one trusted partner on the ground.`, `${dests.length} destinations extraordinaires, un seul partenaire de confiance sur place.`)}</p>
         </div>
         <div class="dests">${dests.map((d, i) => `
           <a class="dest dest--${esc(d.theme || 'mu')} reveal" href="${esc(destUrl(d.slug))}">
             <span class="dest__no">${pad(i + 1)}</span>
             <div class="dest__art${img(d.heroImage) ? ' has-photo' : ''}"${img(d.heroImage) ? ` style="${esc('background-image:' + cssUrl(img(d.heroImage)))}"` : ''}></div>
-            <div class="dest__body"><h3>${esc(d.name)}</h3><p>${esc(d.summary)}</p><span class="dest__more">Discover →</span></div>
+            <div class="dest__body"><h3>${esc(d.name)}</h3><p>${esc(d.summary)}</p><span class="dest__more">${L('Discover →', 'Découvrir →')}</span></div>
           </a>`).join('')}
         </div>
       </div>
     </section>
 
+    ${journeysSection(c)}
+
     ${tests.length ? `
     <section class="testimonials section section--dark" id="testimonials">
       <img src="${A}emblem-white.png" alt="" class="testimonials__mark" aria-hidden="true" />
       <div class="container">
-        <p class="eyebrow eyebrow--light reveal center">Testimonials</p>
-        <h2 class="section__title reveal center">Kind words from <em>our guests</em></h2>
+        <p class="eyebrow eyebrow--light reveal center">${L('Testimonials', 'Témoignages')}</p>
+        <h2 class="section__title reveal center">${L('Kind words from <em>our guests</em>', 'Les mots de <em>nos clients</em>')}</h2>
         <div class="slider reveal" id="slider">
           <div class="slider__track">${tests.map((t, i) => { const n = Math.max(0, Math.min(5, +t.rating || 5)); return `
             <figure class="quote${i === 0 ? ' is-active' : ''}">
-              <div class="stars" aria-label="${n} stars">${'★'.repeat(n)}</div>
+              <div class="stars" aria-label="${n} ${L('stars', 'étoiles')}">${'★'.repeat(n)}</div>
               <blockquote>“${esc(t.quote)}”</blockquote>
               <figcaption><strong>${esc(t.author)}</strong><span>${esc(t.context)}</span></figcaption>
             </figure>`; }).join('')}
           </div>
-          <div class="slider__nav"><button class="slider__arrow" data-dir="-1" aria-label="Previous testimonial">←</button><div class="slider__dots" role="tablist"></div><button class="slider__arrow" data-dir="1" aria-label="Next testimonial">→</button></div>
+          <div class="slider__nav"><button class="slider__arrow" data-dir="-1" aria-label="${L('Previous testimonial', 'Témoignage précédent')}">←</button><div class="slider__dots" role="tablist"></div><button class="slider__arrow" data-dir="1" aria-label="${L('Next testimonial', 'Témoignage suivant')}">→</button></div>
         </div>
       </div>
     </section>` : ''}
@@ -357,11 +424,11 @@
     <section class="b2b" id="b2b">
       <div class="container b2b__inner">
         <div class="b2b__text">
-          <p class="eyebrow eyebrow--light reveal">For Travel Professionals</p>
+          <p class="eyebrow eyebrow--light reveal">${L('For Travel Professionals', 'Pour les professionnels du voyage')}</p>
           <h2 class="section__title reveal">${rich(H.b2bTitle)}</h2>
           <p class="reveal">${esc(H.b2bText)}</p>
           <ul class="b2b__list reveal">${(H.b2bPoints || []).map((p, i) => `<li><span>${pad(i + 1)}</span>${esc(p)}</li>`).join('')}</ul>
-          <a href="mailto:${esc(c.settings.salesEmail || c.settings.email)}?subject=B2B%20Portal%20Access" class="btn btn--gold reveal">Request portal access</a>
+          <a href="mailto:${esc(c.settings.salesEmail || c.settings.email)}?subject=${encodeURIComponent(L('B2B Portal Access', 'Accès au portail B2B'))}" class="btn btn--gold reveal">${L('Request portal access', "Demander un accès au portail")}</a>
         </div>
         <div class="b2b__art reveal" aria-hidden="true">
           ${img(H.b2bImage) ? `<img src="${esc(img(H.b2bImage))}" alt="" class="b2b__flute" loading="lazy" data-remove-on-error />` : ''}
@@ -378,20 +445,20 @@
     const H = c.home || {};
     const team = pub(c.team);
     const W = c.teamWider;
-    document.title = 'Our Team — ' + (c.settings.siteName || 'Zenitude Concierge');
+    document.title = L('Our Team', 'Notre équipe') + ' — ' + (c.settings.siteName || 'Zenitude Concierge');
     return `
     <section class="page-hero page-hero--plain">
       <img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />
       <div class="container page-hero__content">
-        <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span>Team</nav>
-        <p class="eyebrow eyebrow--light reveal">The Team</p>
-        <h1 class="page-hero__title reveal">${rich(H.teamTitle || 'The people behind *every detail*')}</h1>
+        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span>${L('Team', 'Équipe')}</nav>
+        <p class="eyebrow eyebrow--light reveal">${L('The Team', "L'équipe")}</p>
+        <h1 class="page-hero__title reveal">${rich(H.teamTitle || L('The people behind *every detail*', 'Les personnes derrière *chaque détail*'))}</h1>
         <p class="page-hero__lead reveal">${esc(H.teamText)}</p>
       </div>
     </section>
     <section class="section section--cream">
       <div class="container">
-        <div class="section__head"><p class="eyebrow reveal">Our leadership</p><h2 class="section__title reveal">Experience you can <em>rely on</em></h2></div>
+        <div class="section__head"><p class="eyebrow reveal">${L('Our leadership', 'Notre direction')}</p><h2 class="section__title reveal">${L('Experience you can <em>rely on</em>', 'Une expérience <em>sur laquelle compter</em>')}</h2></div>
         <div class="members members--${Math.min(team.length, 3)}">${team.map((m) => `
           <article class="member reveal" tabindex="0">
             <div class="member__photo${img(m.photo) ? '' : ' frame--fallback'}">
@@ -422,8 +489,8 @@
       </div>
     </section>` : `
     <section class="cta-band"><div class="container cta-band__inner">
-      <h2 class="section__title reveal">Let our team craft <em>your experience</em></h2>
-      <a href="index.html#contact" class="btn btn--gold reveal">Get in touch</a>
+      <h2 class="section__title reveal">${L('Let our team craft <em>your experience</em>', 'Laissez notre équipe créer <em>votre expérience</em>')}</h2>
+      <a href="index.html#contact" class="btn btn--gold reveal">${L('Get in touch', 'Nous contacter')}</a>
     </div></section>`}`;
   }
 
@@ -436,10 +503,10 @@
     if (!item) return null;
     const theme = isDest ? (item.theme || 'mu') : 'x-' + item.slug;
     const hero = img(item.heroImage);
-    const label = isDest ? 'Destinations' : 'Experiences';
-    const topic = isDest ? item.name : item.name + ' experiences';
+    const label = isDest ? L('Destinations', 'Destinations') : L('Experiences', 'Expériences');
+    const topic = isDest ? item.name : L(item.name + ' experiences', 'Expériences ' + item.name);
     const toUrl = isDest ? destUrl : expUrl;
-    document.title = item.name + (isDest ? '' : ' Experiences') + ' — ' + (c.settings.siteName || 'Zenitude Concierge');
+    document.title = (isDest ? item.name : topic) + ' — ' + (c.settings.siteName || 'Zenitude Concierge');
     const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = item.summary || '';
     const others = list.filter((o) => o.slug !== item.slug);
     const gallery = (item.gallery || []).map(img).filter(Boolean);
@@ -447,25 +514,25 @@
     <section class="page-hero page-hero--${esc(theme)}${hero ? ' has-photo' : ''}">
       ${hero ? `<div class="page-hero__photo" style="${esc('background-image:' + cssUrl(hero))}"></div>` : `<img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />`}
       <div class="container page-hero__content">
-        <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="${home(kind)}">${label}</a><span>/</span>${esc(item.name)}</nav>
+        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span><a href="${home(kind)}">${label}</a><span>/</span>${esc(item.name)}</nav>
         ${isDest ? '' : `<span class="page-hero__icon reveal">${icon(item.slug)}</span>`}
         <h1 class="page-hero__title page-hero__title--xl reveal">${esc(item.name)}</h1>
         <p class="page-hero__tagline reveal">${esc(item.tagline)}</p>
       </div>
-      <a href="#intro" class="hero__scroll" aria-label="Scroll to content"><span>Discover</span><i></i></a>
+      <a href="#intro" class="hero__scroll" aria-label="${L('Scroll to content', 'Faire défiler')}"><span>${L('Discover', 'Découvrir')}</span><i></i></a>
     </section>
 
     <section class="section detail-intro" id="intro">
       <div class="container detail-intro__grid">
         <div class="detail-intro__text">
-          <p class="eyebrow reveal">${isDest ? 'The destination' : 'The experience'}</p>
+          <p class="eyebrow reveal">${isDest ? L('The destination', 'La destination') : L('The experience', "L'expérience")}</p>
           ${paras(item.intro, 'detail-intro__p reveal')}
-          <a href="${esc(enquireUrl(topic))}" class="btn btn--green reveal">Plan ${isDest ? 'your journey' : 'this experience'}</a>
+          <a href="${esc(enquireUrl(topic))}" class="btn btn--green reveal">${isDest ? L('Plan your journey', 'Planifier votre voyage') : L('Plan this experience', 'Planifier cette expérience')}</a>
         </div>
         ${(item.facts || []).length ? `
         <aside class="facts reveal">
           <img src="${A}emblem-gold.png" alt="" class="facts__mark" />
-          <h2>At a glance</h2>
+          <h2>${L('At a glance', 'En bref')}</h2>
           <dl>${item.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
         </aside>` : `
         <aside class="facts facts--quote reveal"><img src="${A}emblem-gold.png" alt="" class="facts__mark" /><p>${esc(item.summary)}</p></aside>`}
@@ -477,8 +544,8 @@
     ${(item.highlights || []).length ? `
     <section class="section section--cream highlights">
       <div class="container">
-        <div class="section__head"><p class="eyebrow reveal">Highlights</p>
-          <h2 class="section__title reveal">${isDest ? `What awaits you in <em>${esc(item.name)}</em>` : 'Ways to <em>experience it</em>'}</h2></div>
+        <div class="section__head"><p class="eyebrow reveal">${L('Highlights', 'Temps forts')}</p>
+          <h2 class="section__title reveal">${isDest ? L(`What awaits you in <em>${esc(item.name)}</em>`, `Ce qui vous attend à <em>${esc(item.name)}</em>`) : L('Ways to <em>experience it</em>', 'Comment <em>la vivre</em>')}</h2></div>
         ${item.highlights.map((h, i) => `
         <article class="hl${i % 2 ? ' hl--flip' : ''}">
           <div class="hl__media reveal">${frame(h.image, h.title, `frame--wide hl__frame hl__frame--${esc(theme)}`)}</div>
@@ -489,26 +556,109 @@
 
     ${gallery.length ? `
     <section class="section gallery-section"><div class="container">
-      <p class="eyebrow reveal">Gallery</p>
+      <p class="eyebrow reveal">${L('Gallery', 'Galerie')}</p>
       <div class="gallery">${gallery.map((g) => `<a href="${esc(g)}" class="gallery__item reveal" data-lightbox><img src="${esc(g)}" alt="${esc(item.name)}" loading="lazy" data-remove-on-error="a" /></a>`).join('')}</div>
     </div></section>` : ''}
 
     <section class="cta-band"><div class="container cta-band__inner">
-      <div><p class="eyebrow eyebrow--light reveal">Bespoke from start to finish</p>
-      <h2 class="section__title reveal">${isDest ? `Your journey to <em>${esc(item.name)}</em>` : `Your ${esc(String(item.name).toLowerCase())} <em>experience</em>`}, crafted by us</h2></div>
-      <a href="${esc(enquireUrl(topic))}" class="btn btn--gold reveal">Start planning</a>
+      <div><p class="eyebrow eyebrow--light reveal">${L('Bespoke from start to finish', 'Sur mesure du début à la fin')}</p>
+      <h2 class="section__title reveal">${isDest ? L(`Your journey to <em>${esc(item.name)}</em>, crafted by us`, `Votre voyage à <em>${esc(item.name)}</em>, conçu par nos soins`) : L(`Your ${esc(String(item.name).toLowerCase())} <em>experience</em>, crafted by us`, `Votre expérience <em>${esc(item.name)}</em>, conçue par nos soins`)}</h2></div>
+      <a href="${esc(enquireUrl(topic))}" class="btn btn--gold reveal">${L('Start planning', 'Commencer à planifier')}</a>
     </div></section>
 
     ${others.length ? `
     <section class="section more"><div class="container">
-      <div class="section__head"><p class="eyebrow reveal">Continue exploring</p><h2 class="section__title reveal">More <em>${label.toLowerCase()}</em></h2></div>
+      <div class="section__head"><p class="eyebrow reveal">${L('Continue exploring', "Continuer l'exploration")}</p><h2 class="section__title reveal">${L(`More <em>${label.toLowerCase()}</em>`, `Autres <em>${label.toLowerCase()}</em>`)}</h2></div>
       <div class="more__grid">${others.map((o) => { const oi = img(o.heroImage); return `
         <a class="more__card more__card--${esc(isDest ? (o.theme || 'mu') : 'x-' + o.slug)} reveal" href="${esc(toUrl(o.slug))}"${oi ? ` style="${esc('--photo:' + cssUrl(oi))}"` : ''}>
           <span class="more__name">${esc(o.name)}</span><span class="more__tag">${esc(o.tagline)}</span><span class="more__go">→</span>
         </a>`; }).join('')}
       </div>
     </div></section>` : ''}
-    <div class="lightbox" id="lightbox" hidden><button class="lightbox__close" aria-label="Close">×</button><img alt="" /></div>`;
+    <div class="lightbox" id="lightbox" hidden><button class="lightbox__close" aria-label="${L('Close', 'Fermer')}">×</button><img alt="" /></div>`;
+  }
+
+  /* ---------- ITINERARY (sample journey) ---------- */
+  function pageItinerary(c) {
+    const list = pub(c.itineraries);
+    const slug = (new URLSearchParams(location.search).get('slug') || '').toLowerCase();
+    const t = list.find((x) => x.slug === slug);
+    if (!t) return null;
+    const hero = img(t.heroImage);
+    const theme = t.theme || 'mu';
+    const days = t.days || [];
+    const includes = (t.includes || []).filter((x) => String(x || '').trim());
+    const others = list.filter((o) => o.slug !== t.slug);
+    document.title = t.name + ' — ' + (c.settings.siteName || 'Zenitude Concierge');
+    const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = t.summary || '';
+    return `
+    <section class="page-hero page-hero--${esc(theme)}${hero ? ' has-photo' : ''}">
+      ${hero ? `<div class="page-hero__photo" style="${esc('background-image:' + cssUrl(hero))}"></div>` : `<img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />`}
+      <div class="container page-hero__content">
+        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span><a href="${home('journeys')}">${L('Journeys', 'Voyages')}</a><span>/</span>${esc(t.name)}</nav>
+        <p class="eyebrow eyebrow--light reveal">${esc([t.duration, t.idealFor].filter(Boolean).join(' · '))}</p>
+        <h1 class="page-hero__title reveal">${esc(t.name)}</h1>
+        <p class="page-hero__tagline reveal">${esc(t.tagline)}</p>
+      </div>
+      <a href="#intro" class="hero__scroll" aria-label="${L('Scroll to content', 'Faire défiler')}"><span>${L('Discover', 'Découvrir')}</span><i></i></a>
+    </section>
+
+    <section class="section detail-intro" id="intro">
+      <div class="container detail-intro__grid">
+        <div class="detail-intro__text">
+          <p class="eyebrow reveal">${L('The journey', 'Le voyage')}</p>
+          ${paras(t.summary, 'detail-intro__p reveal')}
+          <p class="itin-note reveal">${L('This is a sample itinerary: dates, hotels and pace are tailored to you.', 'Ceci est un exemple d’itinéraire : dates, hôtels et rythme sont adaptés à vos envies.')}</p>
+          <a href="${esc(enquireUrl(t.name))}" class="btn btn--green reveal">${L('Make this journey yours', 'Personnaliser ce voyage')}</a>
+        </div>
+        <aside class="facts reveal">
+          <img src="${A}emblem-gold.png" alt="" class="facts__mark" />
+          <h2>${L('At a glance', 'En bref')}</h2>
+          <dl>
+            ${t.duration ? `<div><dt>${L('Duration', 'Durée')}</dt><dd>${esc(t.duration)}</dd></div>` : ''}
+            ${t.idealFor ? `<div><dt>${L('Ideal for', 'Idéal pour')}</dt><dd>${esc(t.idealFor)}</dd></div>` : ''}
+            <div><dt>${L('Style', 'Style')}</dt><dd>${L('Private & fully tailor-made', 'Privé & entièrement sur mesure')}</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    ${days.length ? `
+    <section class="section section--cream itin-days">
+      <div class="container">
+        <div class="section__head"><p class="eyebrow reveal">${L('Day by day', 'Jour après jour')}</p><h2 class="section__title reveal">${L('Your <em>itinerary</em>', 'Votre <em>itinéraire</em>')}</h2></div>
+        <ol class="timeline">${days.map((d, i) => `
+          <li class="timeline__item reveal">
+            <span class="timeline__day">${esc(d.label || L('Day ' + (i + 1), 'Jour ' + (i + 1)))}</span>
+            <div class="timeline__body"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></div>
+          </li>`).join('')}
+        </ol>
+      </div>
+    </section>` : ''}
+
+    ${includes.length ? `
+    <section class="section itin-includes">
+      <div class="container itin-includes__grid">
+        <div><p class="eyebrow reveal">${L('Included', 'Inclus')}</p><h2 class="section__title reveal">${L('Taken care of <em>for you</em>', 'Pris en charge <em>pour vous</em>')}</h2></div>
+        <ul class="includes reveal">${includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>
+    </section>` : ''}
+
+    <section class="cta-band"><div class="container cta-band__inner">
+      <div><p class="eyebrow eyebrow--light reveal">${L('Bespoke from start to finish', 'Sur mesure du début à la fin')}</p>
+      <h2 class="section__title reveal">${L('Make this journey <em>yours</em>', 'Faites de ce voyage <em>le vôtre</em>')}</h2></div>
+      <a href="${esc(enquireUrl(t.name))}" class="btn btn--gold reveal">${L('Start planning', 'Commencer à planifier')}</a>
+    </div></section>
+
+    ${others.length ? `
+    <section class="section more"><div class="container">
+      <div class="section__head"><p class="eyebrow reveal">${L('Continue exploring', "Continuer l'exploration")}</p><h2 class="section__title reveal">${L('More <em>journeys</em>', 'Autres <em>voyages</em>')}</h2></div>
+      <div class="more__grid">${others.map((o) => { const oi = img(o.heroImage); return `
+        <a class="more__card more__card--${esc(o.theme || 'mu')} reveal" href="${esc(itinUrl(o.slug))}"${oi ? ` style="${esc('--photo:' + cssUrl(oi))}"` : ''}>
+          <span class="more__name">${esc(o.name)}</span><span class="more__tag">${esc(o.duration)}</span><span class="more__go">→</span>
+        </a>`; }).join('')}
+      </div>
+    </div></section>` : ''}`;
   }
 
   /* ---------- STAYS (hotels & villas per coast) ---------- */
@@ -519,23 +669,23 @@
     const want = (new URLSearchParams(location.search).get('region') || '').toLowerCase();
     const r = regions.find((x) => x.key === want) || regions[0];
     const stays = pub(c.stays).filter((s) => s.region === r.key);
-    document.title = `Hotels & villas — ${r.title || cap(r.key)} of Mauritius — ` + (c.settings.siteName || 'Zenitude Concierge');
+    document.title = L(`Hotels & villas — ${r.title || DIR[r.key]} of Mauritius`, `Hôtels & villas — ${r.title || DIR[r.key]} de Maurice`) + ' — ' + (c.settings.siteName || 'Zenitude Concierge');
     const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = r.desc || '';
     return `
     <section class="page-hero page-hero--stay page-hero--stay-${esc(r.key)}">
       <img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />
       <div class="container page-hero__content">
-        <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="${esc(destUrl('mauritius') + '#coasts')}">Accommodation</a><span>/</span>${esc(r.title || cap(r.key))}</nav>
+        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span><a href="${esc(destUrl('mauritius') + '#coasts')}">${ACCOMMODATION}</a><span>/</span>${esc(r.title || DIR[r.key])}</nav>
         <p class="eyebrow eyebrow--light reveal">${esc(r.kicker)}</p>
-        <h1 class="page-hero__title reveal">Stays in <em>${esc(String(r.title || cap(r.key)).replace(/^the\s+/i, 'the '))}</em></h1>
+        <h1 class="page-hero__title reveal">${L('Stays in', 'Séjourner')} <em>${esc(regionIn(r))}</em></h1>
         <p class="page-hero__lead reveal">${esc(r.desc)}</p>
       </div>
     </section>
 
-    <div class="coast-tabs" role="tablist" aria-label="Choose a coast">
+    <div class="coast-tabs" role="tablist" aria-label="${L('Choose a coast', 'Choisissez une côte')}">
       <div class="container coast-tabs__inner">
-        <span class="coast-tabs__label">Choose a coast</span>
-        ${regions.map((x) => `<a role="tab" aria-selected="${x.key === r.key}" class="coast-tab${x.key === r.key ? ' is-active' : ''}" href="${esc(staysUrl(x.key))}"><span class="coast-tab__dir">${esc(cap(x.key)[0])}</span>${esc(x.title || cap(x.key))}</a>`).join('')}
+        <span class="coast-tabs__label">${L('Choose a coast', 'Choisissez une côte')}</span>
+        ${regions.map((x) => `<a role="tab" aria-selected="${x.key === r.key}" class="coast-tab${x.key === r.key ? ' is-active' : ''}" href="${esc(staysUrl(x.key))}"><span class="coast-tab__dir">${esc(DIR[x.key][0])}</span>${esc(x.title || DIR[x.key])}</a>`).join('')}
       </div>
     </div>
 
@@ -543,10 +693,10 @@
       <div class="container">
         <div class="section__head section__head--split">
           <div>
-            <p class="eyebrow reveal">${stays.length} hand-picked ${stays.length === 1 ? 'address' : 'addresses'}</p>
-            <h2 class="section__title reveal">Where to stay in <em>${esc(String(r.title || cap(r.key)).replace(/^the\s+/i, 'the '))}</em></h2>
+            <p class="eyebrow reveal">${L(`${stays.length} hand-picked ${stays.length === 1 ? 'address' : 'addresses'}`, `${stays.length} ${stays.length === 1 ? 'adresse sélectionnée' : 'adresses sélectionnées'}`)}</p>
+            <h2 class="section__title reveal">${L('Where to stay in', 'Où séjourner')} <em>${esc(regionIn(r))}</em></h2>
           </div>
-          <p class="section__intro reveal">We help you choose the right hotel or villa for your budget and style of travel, then handle the booking, transfers and every request during your stay.</p>
+          <p class="section__intro reveal">${L('We help you choose the right hotel or villa for your budget and style of travel, then handle the booking, transfers and every request during your stay.', "Nous vous aidons à choisir l'hôtel ou la villa adaptés à votre budget et à votre façon de voyager, puis nous nous occupons de la réservation, des transferts et de chaque demande pendant votre séjour.")}</p>
         </div>
         ${stays.length ? `<div class="stays">${stays.map((s, i) => {
           const pic = img(s.image);
@@ -559,38 +709,38 @@
               <span class="stay__no">${pad(i + 1)}</span>
             </div>
             <div class="stay__body">
-              <p class="stay__meta">${[s.area, s.type].filter(Boolean).map(esc).join(' · ')}</p>
+              <p class="stay__meta">${[s.area, FR ? (TYPE_FR[s.type] || s.type) : s.type].filter(Boolean).map(esc).join(' · ')}</p>
               <h3>${esc(s.name)}</h3>
               <p class="stay__desc">${esc(s.description)}</p>
-              ${s.budget ? `<p class="stay__budget"><span>Budget</span>${esc(s.budget)}</p>` : ''}
+              ${s.budget ? `<p class="stay__budget"><span>${L('Budget', 'Budget')}</span>${esc(FR ? (BUDGET_FR[s.budget] || s.budget) : s.budget)}</p>` : ''}
               <div class="stay__actions">
-                <a class="btn btn--green" href="${esc(stayEnquireUrl(s.name, r.title || cap(r.key)))}">Enquire about this stay</a>
-                ${site ? `<a class="stay__site" href="${esc(site)}" target="_blank" rel="noopener">Hotel website ↗</a>` : ''}
+                <a class="btn btn--green" href="${esc(stayEnquireUrl(s.name, r.title || DIR[r.key]))}">${L('Enquire about this stay', 'Demander ce séjour')}</a>
+                ${site ? `<a class="stay__site" href="${esc(site)}" target="_blank" rel="noopener">${L('Hotel website ↗', "Site de l'hôtel ↗")}</a>` : ''}
               </div>
             </div>
           </article>`; }).join('')}</div>`
-        : `<div class="stays-empty reveal"><img src="${A}emblem-gold.png" alt="" /><p>We are curating our selection for this coast. Tell us what you are looking for and we will send you tailored suggestions.</p><a class="btn btn--green" href="${esc(enquireUrl('Accommodation'))}">Ask our team</a></div>`}
+        : `<div class="stays-empty reveal"><img src="${A}emblem-gold.png" alt="" /><p>${L('We are curating our selection for this coast. Tell us what you are looking for and we will send you tailored suggestions.', 'Nous préparons notre sélection pour cette côte. Dites-nous ce que vous recherchez et nous vous enverrons des suggestions sur mesure.')}</p><a class="btn btn--green" href="${esc(enquireUrl(ACCOMMODATION))}">${L('Ask our team', 'Demander à notre équipe')}</a></div>`}
       </div>
     </section>
 
     <section class="cta-band"><div class="container cta-band__inner">
-      <div><p class="eyebrow eyebrow--light reveal">Not sure where to stay?</p>
-      <h2 class="section__title reveal">Tell us your budget — we'll find <em>the perfect match</em></h2></div>
-      <a href="${esc(enquireUrl('Accommodation'))}" class="btn btn--gold reveal">Get tailored suggestions</a>
+      <div><p class="eyebrow eyebrow--light reveal">${L('Not sure where to stay?', 'Vous hésitez ?')}</p>
+      <h2 class="section__title reveal">${L("Tell us your budget — we'll find <em>the perfect match</em>", "Indiquez-nous votre budget — nous trouverons <em>l'adresse idéale</em>")}</h2></div>
+      <a href="${esc(enquireUrl(ACCOMMODATION))}" class="btn btn--gold reveal">${L('Get tailored suggestions', 'Recevoir des suggestions sur mesure')}</a>
     </div></section>`;
   }
 
   /* ---------- 404 ---------- */
   function pageNotFound() {
-    document.title = 'Page not found — Zenitude Concierge';
+    document.title = L('Page not found', 'Page introuvable') + ' — Zenitude Concierge';
     return `
     <section class="page-hero page-hero--plain page-hero--full">
       <img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />
       <div class="container page-hero__content">
-        <p class="eyebrow eyebrow--light reveal">Error 404</p>
-        <h1 class="page-hero__title reveal">This door is <em>locked.</em></h1>
-        <p class="page-hero__lead reveal">The page you were looking for doesn't exist — but our keys open many others.</p>
-        <a href="index.html" class="btn btn--gold reveal">Return home</a>
+        <p class="eyebrow eyebrow--light reveal">${L('Error 404', 'Erreur 404')}</p>
+        <h1 class="page-hero__title reveal">${L('This door is <em>locked.</em>', 'Cette porte est <em>fermée.</em>')}</h1>
+        <p class="page-hero__lead reveal">${L("The page you were looking for doesn't exist — but our keys open many others.", "La page que vous cherchez n'existe pas — mais nos clés en ouvrent bien d'autres.")}</p>
+        <a href="index.html" class="btn btn--gold reveal">${L('Return home', "Retour à l'accueil")}</a>
       </div>
     </section>`;
   }
@@ -604,11 +754,11 @@
     <section class="page-hero page-hero--plain">
       <img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />
       <div class="container page-hero__content">
-        <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span>${esc(P.title || key)}</nav>
+        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span>${esc(P.title || key)}</nav>
         <h1 class="page-hero__title reveal">${esc(P.title || key)}</h1>
       </div>
     </section>
-    <section class="section"><div class="container text-page">${paras(P.body || 'Content coming soon.', 'reveal')}</div></section>`;
+    <section class="section"><div class="container text-page">${paras(P.body || L('Content coming soon.', 'Contenu à venir.'), 'reveal')}</div></section>`;
   }
 
   /* ---------- swap media placeholders for the real images ---------- */
@@ -635,21 +785,24 @@
   /* ---------- boot ---------- */
   async function boot() {
     const main = document.getElementById('top');
-    let c;
-    try { c = await window.ZenStore.getContent(); } catch (e) { c = window.ZenStore.defaults(); }
+    let raw;
+    try { raw = await window.ZenStore.getContent(); } catch (e) { raw = window.ZenStore.defaults(); }
+    const c = window.ZenLang.localize(raw);
     if (!c.settings) c.settings = {};
     const kind = PAGE === 'destination' ? 'destinations' : PAGE === 'experience' ? 'experiences' : null;
     let html =
       PAGE === 'home' ? pageHome(c) :
       PAGE === 'team' ? pageTeam(c) :
       PAGE === 'stays' ? pageStays(c) :
+      PAGE === 'itinerary' ? pageItinerary(c) :
       kind ? pageDetail(c, kind) :
       PAGE === 'privacy' || PAGE === 'terms' ? pageText(c) : null;
     if (html == null) html = pageNotFound();
-    if (PAGE === 'home' && c.settings.metaDescription) {
-      const m = document.querySelector('meta[name="description"]'); if (m) m.content = c.settings.metaDescription;
+    if (PAGE === 'home') {
+      document.title = (c.settings.siteName || 'Zenitude Concierge') + ' — ' + (c.settings.tagline || '');
+      const m = document.querySelector('meta[name="description"]'); if (m && c.settings.metaDescription) m.content = c.settings.metaDescription;
     }
-    document.getElementById('site-header').outerHTML = header(c, kind || PAGE);
+    document.getElementById('site-header').outerHTML = header(c, kind || (PAGE === 'itinerary' ? 'itineraries' : PAGE));
     main.innerHTML = html;
     document.getElementById('site-footer').outerHTML = footer(c);
     window.ZenSite.init();

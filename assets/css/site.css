@@ -969,3 +969,85 @@ button { font: inherit; background: none; border: 0; color: inherit; }
 .wider-team__cta { margin-top: clamp(2.5rem, 5vw, 3.5rem); text-align: center; }
 @media (max-width: 960px) { .roles { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .roles { grid-template-columns: 1fr; } }
+
+/* =========================================================
+   LANGUAGE SWITCH (EN | FR)
+   ========================================================= */
+.lang-switch { display: inline-flex; align-items: center; gap: .35rem; margin-left: .4rem; font-size: .68rem; letter-spacing: .14em; }
+.nav .lang-switch a { padding: .2rem .1rem; opacity: .6; }
+.nav .lang-switch a::after { display: none; }
+.nav .lang-switch a.is-active { opacity: 1; color: var(--gold-light); }
+.header.is-scrolled .nav .lang-switch a.is-active { color: var(--gold); }
+.lang-switch span { opacity: .35; }
+.nav .lang-switch a:hover { opacity: 1; }
+@media (max-width: 960px) {
+  .lang-switch { margin: 1rem 0 0; font-size: .85rem !important; }
+  .nav .lang-switch a { font-family: var(--sans) !important; font-size: .85rem !important; letter-spacing: .2em !important; }
+}
+
+/* =========================================================
+   WHATSAPP BUTTON
+   ========================================================= */
+.wa-btn {
+  position: fixed; right: 1.6rem; bottom: 1.6rem; z-index: 91;
+  height: 54px; min-width: 54px; padding: 0 15px; border-radius: 27px;
+  display: inline-flex; align-items: center; gap: .6rem;
+  background: var(--moss); color: var(--ivory);
+  border: 1px solid rgba(216, 192, 138, .5);
+  box-shadow: 0 14px 30px -10px rgba(15, 34, 17, .6);
+  transition: background .3s, transform .4s var(--ease);
+}
+.wa-btn svg { width: 24px; height: 24px; fill: none; stroke: var(--gold-light); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.wa-btn svg path:last-child { fill: var(--gold-light); stroke: none; }
+.wa-btn__label { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .5s var(--ease); }
+.wa-btn:hover { background: var(--moss-deep); transform: translateY(-2px); }
+.wa-btn:hover .wa-btn__label, .wa-btn:focus-visible .wa-btn__label { max-width: 120px; }
+.to-top--raised { bottom: calc(1.6rem + 66px); }
+@media (max-width: 600px) { .wa-btn { right: 1rem; bottom: 1rem; } .to-top--raised { right: 1.1rem; bottom: calc(1rem + 66px); } }
+
+/* =========================================================
+   SAMPLE JOURNEYS (home cards + itinerary page)
+   ========================================================= */
+.journey-card--mu, .journey-card--re, .journey-card--mg, .journey-card--ro { --g: initial; }
+.journey-card--mu { --g: linear-gradient(170deg, #5fbcbc 0%, #1f8a90 40%, #0e5560 75%, #0b3a3f 100%); }
+.journey-card--ro { --g: linear-gradient(170deg, #9fd3cc 0%, #4c9e98 40%, #2b6b5a 75%, #1d4a35 100%); }
+.journey-card--re { --g: linear-gradient(170deg, #d9a882 0%, #a86b5a 40%, #5a4a5e 75%, #2a2b33 100%); }
+.journey-card--mg { --g: linear-gradient(170deg, #e8b46e 0%, #c97848 40%, #7b3f2e 75%, #3e2018 100%); }
+.journey-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+.journey-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--sand); color: inherit; transition: transform .7s var(--ease), box-shadow .7s var(--ease); }
+.journey-card:hover { transform: translateY(-8px); box-shadow: 0 40px 70px -40px rgba(23, 48, 26, .5); }
+.journey-card__art { position: relative; aspect-ratio: 16 / 10; background: var(--g); background-size: cover; background-position: center; overflow: hidden; }
+.journey-card__art::after { content: ""; position: absolute; inset: 0; background: url("../img/emblem-white.png") center / 34% no-repeat; opacity: .16; transition: transform 1.4s var(--ease), opacity .6s; }
+.journey-card__art.has-photo::after { opacity: 0; }
+.journey-card:hover .journey-card__art::after { transform: rotate(45deg); opacity: .28; }
+.journey-card__duration { position: absolute; left: 1.2rem; bottom: 1.1rem; z-index: 1; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--ivory); background: rgba(15, 34, 17, .55); padding: .45rem .8rem; backdrop-filter: blur(4px); }
+.journey-card__body { padding: 1.8rem 1.7rem 2rem; display: flex; flex-direction: column; flex: 1; }
+.journey-card__for { font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin-bottom: .7rem; }
+.journey-card h3 { font-family: var(--serif); font-weight: 500; font-size: 1.75rem; line-height: 1.15; color: var(--moss); margin-bottom: .7rem; }
+.journey-card p:not(.journey-card__for) { color: var(--muted); font-size: .96rem; line-height: 1.65; flex: 1; }
+.journey-card .dest__more { margin-top: 1.2rem; }
+
+.itin-note { font-size: .92rem; color: var(--muted); border-left: 2px solid var(--gold); padding-left: 1rem; margin: .4rem 0 1.6rem; font-style: italic; }
+.timeline { list-style: none; position: relative; max-width: 880px; }
+.timeline::before { content: ""; position: absolute; left: 7.2rem; top: .6rem; bottom: .6rem; width: 1px; background: var(--sand); }
+.timeline__item { display: grid; grid-template-columns: 7.2rem 1fr; gap: 0 2.4rem; padding: 1.4rem 0; position: relative; }
+.timeline__item::before { content: ""; position: absolute; left: calc(7.2rem - 5px); top: 1.95rem; width: 11px; height: 11px; border-radius: 50%; background: var(--cream); border: 1px solid var(--gold); }
+.timeline__day { font-family: var(--serif); font-style: italic; font-size: 1.25rem; color: var(--gold); padding-top: .35rem; }
+.timeline__body h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.5rem, 2.4vw, 1.9rem); color: var(--moss); line-height: 1.2; margin-bottom: .45rem; }
+.timeline__body p { color: var(--muted); font-size: 1.02rem; max-width: 620px; }
+.itin-includes__grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+.includes { list-style: none; display: grid; gap: .2rem; }
+.includes li { padding: 1rem 0 1rem 2.2rem; border-bottom: 1px solid var(--sand); position: relative; font-size: 1.05rem; }
+.includes li::before { content: "✦"; position: absolute; left: .2rem; top: 1.05rem; color: var(--gold); font-size: .8rem; }
+
+@media (max-width: 960px) {
+  .journey-cards { grid-template-columns: 1fr 1fr; }
+  .itin-includes__grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .journey-cards { grid-template-columns: 1fr; }
+  .timeline::before { left: .3rem; }
+  .timeline__item { grid-template-columns: 1fr; padding-left: 1.8rem; }
+  .timeline__item::before { left: -.05rem; top: 1.75rem; }
+  .timeline__day { padding: 0 0 .3rem; font-size: 1.1rem; }
+}

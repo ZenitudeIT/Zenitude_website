@@ -12,24 +12,35 @@ It is a static site built with plain **HTML, CSS and JavaScript**: no PHP, no bu
 | File | Page |
 |---|---|
 | `index.html` | Home |
-| `team.html` | The team. The first visible member is featured; hover over the others to read their bios. |
+| `team.html` | The team: core members side by side, plus a text-only “wider team” section |
 | `destination.html?slug=mauritius` | One page per destination (`mauritius`, `rodrigues`, `reunion`, `madagascar`) |
 | `experience.html?slug=air` | One page per experience (`air`, `land`, `sea`) |
-| `stays.html?region=west` | Hotels & villas for one coast (`north`, `east`, `south`, `west`). The home page compass → **Find my stay** opens the selected coast |
+| `stays.html?region=west` | Hotels & villas for one coast (`north`, `east`, `south`, `west`). On the Mauritius page, the compass → **Find my stay** opens the selected coast |
+| `itinerary.html?slug=honeymoon` | Sample journeys, day by day (edited in admin → **Sample journeys**) |
 | `privacy.html`, `terms.html` | Legal pages (editable in the admin) |
 | `404.html` | Not-found page |
 | `admin/` | Admin panel |
 
-Every page is drawn from one content object. New destinations or experiences added in the admin get a page automatically.
+Every page is drawn from one content object. New destinations, experiences or journeys added in the admin get a page automatically.
+
+## English / French
+- The **EN | FR** switch in the menu adds `?lang=fr` and remembers the choice. Visitors whose browser is set to French see French first.
+- French text sits next to the English as `<field>_fr` (for example `title_fr`). An empty French field falls back to English.
+- To translate in the admin, click **Editing: Français** in the top bar. Every text field then edits its French version and shows the English underneath for reference. Names, emails and phone numbers are not translated.
+- Menu, button and form labels are translated in `assets/js/templates.js` and `assets/js/site.js` (the `L('English', 'Français')` calls).
+
+## WhatsApp
+Set the number in admin → **Settings → WhatsApp**. A floating WhatsApp button and a contact line then appear on every page. They stay hidden while the number is empty.
 
 ## Project structure
 ```
-index.html, team.html, destination.html, experience.html, privacy.html, terms.html, 404.html
+index.html, team.html, destination.html, experience.html, stays.html, itinerary.html, privacy.html, terms.html, 404.html
 assets/
   css/site.css            all styles (the emblem cursor is set at the top)
   js/templates.js         renders every page from the content
   js/site.js              interactions: menu, animations, slider, compass, contact form
   js/store.js             ZenStore: the ONLY file that reads or writes data
+  js/i18n.js              language detection, EN/FR helpers
   js/firebase-config.js   paste the Firebase web config here
   img/                    logos, emblem, cursor, favicons
 data/content.js           default content (text, team, destinations…)
