@@ -188,9 +188,9 @@
       title: 'Hotels & villas', icon: '⌂', kind: 'list', desc: 'Shown on the Stays pages — one list per coast. Choose the coast for each address.',
       item: { name: 'New hotel', region: 'north', area: '', type: 'Resort', budget: '', description: '', image: '', website: '', published: false }, labelKey: 'name', thumbKey: 'image', subKey: 'region', itemName: 'hotel or villa',
       fields: [T('name', 'Name', { noTr: true }),
-        SEL('region', 'Coast', [['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West']]),
+        SEL('region', 'Coast', [['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West'], ['centre', 'Centre']]),
         T('area', 'Area / village', { noTr: true, hint: 'e.g. Grand Baie, Belle Mare, Le Morne' }),
-        SEL('type', 'Type', [['Resort', 'Resort'], ['Hotel', 'Hotel'], ['Boutique hotel', 'Boutique hotel'], ['Villas', 'Villas'], ['Private villa', 'Private villa'], ['Guesthouse', 'Guesthouse']]),
+        SEL('type', 'Type', [['Resort', 'Resort'], ['Hotel', 'Hotel'], ['Boutique hotel', 'Boutique hotel'], ['Villas', 'Villas'], ['Private villa', 'Private villa'], ['Guesthouse', 'Guesthouse'], ['Residences', 'Residences']]),
         SEL('budget', 'Budget level (optional)', [['', '— not shown —'], ['Comfort', 'Comfort'], ['Premium', 'Premium'], ['Luxury', 'Luxury'], ['Ultra-luxury', 'Ultra-luxury']]),
         TOG('published', 'Visible on website'),
         TA('description', 'Short description', { rows: 3 }),
@@ -205,7 +205,7 @@
     regions: {
       title: 'Accommodation', icon: '✧', kind: 'list', fixed: true, desc: 'The four coasts in the compass section — one entry per direction.',
       item: { key: 'north', title: '', kicker: '', desc: '' }, labelKey: 'title',
-      fields: [SEL('key', 'Direction', [['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West']]), T('title', 'Title'), T('kicker', 'Places (small line)'), TA('desc', 'Description', { rows: 3 })],
+      fields: [SEL('key', 'Direction', [['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West'], ['centre', 'Centre']]), T('title', 'Title'), T('kicker', 'Places (small line)'), TA('desc', 'Description', { rows: 3 })],
     },
     transfers: {
       title: 'Transfers', icon: '⇄', kind: 'list', desc: 'Transfer options shown under the experiences.',

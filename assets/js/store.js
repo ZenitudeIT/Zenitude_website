@@ -59,6 +59,19 @@
     }],
     ['2026-12-new-fields', fillNewFields],
     ['2026-12-french-v1', (c) => seedFrench(c, DEFAULT)],
+    ['2026-12-hotel-list', (c) => {
+      // Add the Centre region and the full hotel list without touching hotels already edited in the admin.
+      c.regions = c.regions || [];
+      (DEFAULT.regions || []).forEach((r) => { if (!c.regions.some((x) => x.key === r.key)) c.regions.push(JSON.parse(JSON.stringify(r))); });
+      const norm = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+      c.stays = c.stays || [];
+      const have = new Map(c.stays.map((s) => [norm(s.name), s]));
+      (DEFAULT.stays || []).forEach((d) => {
+        const live = have.get(norm(d.name));
+        if (live) { if (live.region !== d.region) live.region = d.region; }
+        else c.stays.push(JSON.parse(JSON.stringify(d)));
+      });
+    }],
   ];
   const migrate = (c) => {
     if (!Array.isArray(c._migrations)) c._migrations = [];

@@ -196,6 +196,22 @@ window.ZenSite = { init() {
     m.classList.toggle('is-open');
   }));
 
+  /* ---------- hotel directory: filter + search ---------- */
+  $$('[data-directory]').forEach((dir) => {
+    let kind = 'all', q = '';
+    const items = $$('.dir-item', dir), empty = $('.directory__empty', dir), input = $('[data-dir-search]', dir);
+    const norm = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const apply = () => {
+      let shown = 0;
+      items.forEach((li) => { const ok = (kind === 'all' || li.dataset.kind === kind) && norm(li.dataset.name).includes(q); li.hidden = !ok; if (ok) shown++; });
+      if (empty) empty.hidden = shown > 0;
+    };
+    $$('.dir-filter', dir).forEach((b) => b.addEventListener('click', () => {
+      kind = b.dataset.filter; $$('.dir-filter', dir).forEach((x) => x.classList.toggle('is-active', x === b)); apply();
+    }));
+    if (input) input.addEventListener('input', () => { q = norm(input.value.trim()); apply(); });
+  });
+
   /* ---------- accommodation compass ---------- */
   const panel = $('.compass__panel');
   const emblem = $('#compassEmblem');

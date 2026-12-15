@@ -52,10 +52,10 @@
   const staysUrl = (key) => 'stays.html?region=' + encodeURIComponent(key);
   const ACCOMMODATION = L('Accommodation', 'Hébergement');
   const stayEnquireUrl = (stay, region) => 'index.html?enquire=' + encodeURIComponent(ACCOMMODATION) + '&stay=' + encodeURIComponent(stay) + (region ? '&region=' + encodeURIComponent(region) : '') + '#contact';
-  const REGION_ORDER = ['north', 'east', 'south', 'west'];
-  const DIR = { north: L('North', 'Nord'), east: L('East', 'Est'), south: L('South', 'Sud'), west: L('West', 'Ouest') };
+  const REGION_ORDER = ['north', 'east', 'south', 'west', 'centre'];
+  const DIR = { north: L('North', 'Nord'), east: L('East', 'Est'), south: L('South', 'Sud'), west: L('West', 'Ouest'), centre: L('Centre', 'Centre') };
   const BUDGET_FR = { Comfort: 'Confort', Premium: 'Premium', Luxury: 'Luxe', 'Ultra-luxury': 'Ultra-luxe' };
-  const TYPE_FR = { Resort: 'Hôtel-resort', Hotel: 'Hôtel', 'Boutique hotel': 'Hôtel de charme', Villas: 'Villas', 'Private villa': 'Villa privée', Guesthouse: "Maison d'hôtes" };
+  const TYPE_FR = { Resort: 'Hôtel-resort', Hotel: 'Hôtel', 'Boutique hotel': 'Hôtel de charme', Villas: 'Villas', 'Private villa': 'Villa privée', Guesthouse: "Maison d'hôtes", Residences: 'Résidences' };
   // "in the West" / "dans l'Ouest"
   const regionIn = (r) => FR ? 'dans ' + lowerFirst(r.title || DIR[r.key]) : String(r.title || DIR[r.key]).replace(/^the\s+/i, 'the ');
 
@@ -218,14 +218,14 @@
   function compassSection(c, id) {
     const regions = c.regions || [];
     if (!regions.length) return '';
-    const pos = { north: 'n', east: 'e', south: 's', west: 'w' }, rot = { north: 0, east: 90, south: 180, west: 270 };
+    const pos = { north: 'n', east: 'e', south: 's', west: 'w', centre: 'c' }, rot = { north: 0, east: 90, south: 180, west: 270, centre: 0 };
     const r0 = regions[0] || {};
     return `
     <section class="stays section" id="${id}">
       <div class="container">
         <div class="section__head">
           <p class="eyebrow reveal">${ACCOMMODATION}</p>
-          <h2 class="section__title reveal">${L('Four coasts, <em>one compass</em>', 'Quatre côtes, <em>une boussole</em>')}</h2>
+          <h2 class="section__title reveal">${L('Every coast, <em>one compass</em>', 'Chaque côte, <em>une boussole</em>')}</h2>
           <p class="section__intro reveal">${L('We help you select the perfect hotel or villa within your budget. Choose a coast of Mauritius to explore.', "Nous vous aidons à choisir l'hôtel ou la villa idéale selon votre budget. Choisissez une côte de Maurice à explorer.")}</p>
         </div>
         <div class="compass reveal">
@@ -338,7 +338,7 @@
             <li><strong data-count="${dests.length}">${dests.length}</strong><span>${L('Island<br />destinations', 'Destinations<br />insulaires')}</span></li>
             <li><strong>24/7</strong><span>${L('Tailored<br />assistance', 'Assistance<br />sur mesure')}</span></li>
             ${exps.length ? `<li><strong data-count="${exps.length}">${exps.length}</strong><span>${L('Realms —<br />air, land &amp; sea', 'Univers —<br />air, terre &amp; mer')}</span></li>`
-              : `<li><strong data-count="${regions.length}">${regions.length}</strong><span>${L('Coasts of<br />Mauritius', 'Côtes de<br />Maurice')}</span></li>`}
+              : `<li><strong data-count="${regions.length}">${regions.length}</strong><span>${L('Regions of<br />Mauritius', 'Régions de<br />Maurice')}</span></li>`}
           </ul>
         </div>
       </div>
@@ -662,6 +662,30 @@
   }
 
   /* ---------- STAYS (hotels & villas per coast) ---------- */
+  const VILLA_TYPES = ['Villas', 'Private villa', 'Residences'];
+  function directory(list, r, hasFeatured) {
+    const villas = list.filter((s) => VILLA_TYPES.includes(s.type)).length;
+    const hotels = list.length - villas;
+    const where = r.title || DIR[r.key];
+    const tab = (k, label, n) => `<button type="button" class="dir-filter${k === 'all' ? ' is-active' : ''}" data-filter="${k}">${label} <span>${n}</span></button>`;
+    return `
+        <div class="directory reveal" data-directory>
+          <div class="directory__head">
+            <h3 class="directory__title">${hasFeatured ? L('More hotels &amp; villas', "Plus d'hôtels &amp; villas") : L('Hotels &amp; villas', 'Hôtels &amp; villas')}</h3>
+            <div class="directory__tools">
+              ${hotels && villas ? `<div class="dir-filters" role="group" aria-label="${L('Filter', 'Filtrer')}">${tab('all', L('All', 'Tout'), list.length)}${tab('hotel', L('Hotels', 'Hôtels'), hotels)}${tab('villa', L('Villas &amp; residences', 'Villas &amp; résidences'), villas)}</div>` : ''}
+              ${list.length > 8 ? `<label class="dir-search"><span class="visually-hidden">${L('Search', 'Rechercher')}</span><input type="search" placeholder="${L('Search a hotel or villa…', 'Rechercher un hôtel ou une villa…')}" data-dir-search /></label>` : ''}
+            </div>
+          </div>
+          <ul class="directory__list">
+            ${list.map((s) => `<li class="dir-item" data-kind="${VILLA_TYPES.includes(s.type) ? 'villa' : 'hotel'}" data-name="${esc(s.name.toLowerCase())}">
+              <div><span class="dir-item__name">${esc(s.name)}</span><span class="dir-item__type">${esc([s.area, FR ? (TYPE_FR[s.type] || s.type) : s.type].filter(Boolean).join(' · '))}</span></div>
+              <a class="dir-item__cta" href="${esc(stayEnquireUrl(s.name, where))}" aria-label="${esc(L('Enquire about ', 'Demander ') + s.name)}">${L('Enquire', 'Demander')} <span aria-hidden="true">→</span></a>
+            </li>`).join('')}
+          </ul>
+          <p class="directory__empty" hidden>${L('No match on this coast. Tell us the name and we will check it for you.', 'Aucun résultat sur cette côte. Donnez-nous le nom, nous vérifions pour vous.')} <a href="${esc(enquireUrl(ACCOMMODATION))}">${L('Ask our team', 'Demander à notre équipe')}</a></p>
+        </div>`;
+  }
   function pageStays(c) {
     const regions = (c.regions || []).filter((r) => REGION_ORDER.includes(r.key))
       .sort((a, b) => REGION_ORDER.indexOf(a.key) - REGION_ORDER.indexOf(b.key));
@@ -669,6 +693,8 @@
     const want = (new URLSearchParams(location.search).get('region') || '').toLowerCase();
     const r = regions.find((x) => x.key === want) || regions[0];
     const stays = pub(c.stays).filter((s) => s.region === r.key);
+    const featured = stays.filter((s) => s.description || s.image);
+    const others = stays.filter((s) => !(s.description || s.image)).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     document.title = L(`Hotels & villas — ${r.title || DIR[r.key]} of Mauritius`, `Hôtels & villas — ${r.title || DIR[r.key]} de Maurice`) + ' — ' + (c.settings.siteName || 'Zenitude Concierge');
     const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = r.desc || '';
     return `
@@ -693,12 +719,12 @@
       <div class="container">
         <div class="section__head section__head--split">
           <div>
-            <p class="eyebrow reveal">${L(`${stays.length} hand-picked ${stays.length === 1 ? 'address' : 'addresses'}`, `${stays.length} ${stays.length === 1 ? 'adresse sélectionnée' : 'adresses sélectionnées'}`)}</p>
+            <p class="eyebrow reveal">${L(`${stays.length} ${stays.length === 1 ? 'address' : 'addresses'} we work with`, `${stays.length} ${stays.length === 1 ? 'adresse partenaire' : 'adresses partenaires'}`)}</p>
             <h2 class="section__title reveal">${L('Where to stay in', 'Où séjourner')} <em>${esc(regionIn(r))}</em></h2>
           </div>
           <p class="section__intro reveal">${L('We help you choose the right hotel or villa for your budget and style of travel, then handle the booking, transfers and every request during your stay.', "Nous vous aidons à choisir l'hôtel ou la villa adaptés à votre budget et à votre façon de voyager, puis nous nous occupons de la réservation, des transferts et de chaque demande pendant votre séjour.")}</p>
         </div>
-        ${stays.length ? `<div class="stays">${stays.map((s, i) => {
+        ${stays.length ? `${featured.length ? `<div class="stays">${featured.map((s, i) => {
           const pic = img(s.image);
           const site = safeUrl(s.website);
           return `
@@ -718,7 +744,8 @@
                 ${site ? `<a class="stay__site" href="${esc(site)}" target="_blank" rel="noopener">${L('Hotel website ↗', "Site de l'hôtel ↗")}</a>` : ''}
               </div>
             </div>
-          </article>`; }).join('')}</div>`
+          </article>`; }).join('')}</div>` : ''}
+        ${others.length ? directory(others, r, featured.length) : ''}`
         : `<div class="stays-empty reveal"><img src="${A}emblem-gold.png" alt="" /><p>${L('We are curating our selection for this coast. Tell us what you are looking for and we will send you tailored suggestions.', 'Nous préparons notre sélection pour cette côte. Dites-nous ce que vous recherchez et nous vous enverrons des suggestions sur mesure.')}</p><a class="btn btn--green" href="${esc(enquireUrl(ACCOMMODATION))}">${L('Ask our team', 'Demander à notre équipe')}</a></div>`}
       </div>
     </section>
