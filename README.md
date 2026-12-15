@@ -16,6 +16,7 @@ It is a static site built with plain **HTML, CSS and JavaScript**: no PHP, no bu
 | `destination.html?slug=mauritius` | One page per destination (`mauritius`, `rodrigues`, `reunion`, `madagascar`) |
 | `experience.html?slug=air` | One page per experience (`air`, `land`, `sea`) |
 | `stays.html?region=west` | Hotels & villas for one coast (`north`, `east`, `south`, `west`). On the Mauritius page, the compass → **Find my stay** opens the selected coast |
+| `hotel.html?h=constance-prince-maurice` | One page per hotel or villa (the name turned into a link, e.g. “LUX* Grand Baie” → `lux-grand-baie`). Details are edited in admin → Hotels & villas |
 | `itinerary.html?slug=honeymoon` | Sample journeys, day by day (edited in admin → **Sample journeys**) |
 | `privacy.html`, `terms.html` | Legal pages (editable in the admin) |
 | `404.html` | Not-found page |
@@ -34,7 +35,7 @@ Set the number in admin → **Settings → WhatsApp**. A floating WhatsApp butto
 
 ## Project structure
 ```
-index.html, team.html, destination.html, experience.html, stays.html, itinerary.html, privacy.html, terms.html, 404.html
+index.html, team.html, destination.html, experience.html, stays.html, hotel.html, itinerary.html, privacy.html, terms.html, 404.html
 assets/
   css/site.css            all styles (the emblem cursor is set at the top)
   js/templates.js         renders every page from the content

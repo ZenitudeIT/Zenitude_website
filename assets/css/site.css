@@ -1078,3 +1078,27 @@ button { font: inherit; background: none; border: 0; color: inherit; }
 .page-hero--stay-centre, .stay__media--centre { --g: linear-gradient(170deg, #c9b98a 0%, #8b8a5e 40%, #4a5a3a 75%, #22301f 100%); }
 @media (max-width: 1000px) { .directory__list { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .directory__list { grid-template-columns: 1fr; } .directory__tools, .dir-search, .dir-search input { width: 100%; } }
+
+/* ---------- hotel page + links ---------- */
+a.stay__media { display: block; }
+.stay h3 a { color: inherit; text-decoration: none; background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 1px no-repeat; transition: background-size .5s var(--ease); }
+.stay h3 a:hover { background-size: 100% 1px; }
+.stay__actions { flex-wrap: wrap; }
+.dir-item__link { display: block; text-decoration: none; min-width: 0; }
+.dir-item__link:hover .dir-item__name { color: var(--gold); }
+.dir-item__name { transition: color .3s; }
+.btn--ghost-dark { border-color: rgba(47, 74, 46, .35); color: var(--moss); }
+.btn--ghost-dark:hover { border-color: var(--moss); }
+.hotel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; margin-top: 2.4rem; }
+.hotel-love { font-family: var(--serif); font-weight: 400; font-size: 1.7rem; color: var(--moss); margin: 2.4rem 0 1rem; }
+.hotel-highlights { grid-template-columns: 1fr; }
+.hotel-services__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1.5rem, 3vw, 2.6rem); }
+.hotel-service { border-top: 1px solid rgba(184, 155, 94, .55); padding-top: 1.4rem; }
+.hotel-service h3 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; color: var(--moss); margin: .6rem 0 .6rem; }
+.hotel-service p { color: var(--muted); }
+.hotel-map .map { margin-top: 2rem; }
+.hotel-all { margin-top: 2.4rem; }
+.more__card--stay { min-height: 230px; }
+.more__card--stay .more__name { font-size: 1.8rem; }
+@media (max-width: 1000px) { .hotel-services__grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .hotel-services__grid { grid-template-columns: 1fr; } }

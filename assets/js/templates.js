@@ -117,10 +117,10 @@
   </header>`;
   }
 
-  function whatsappHref(S) {
+  function whatsappHref(S, extra) {
     const num = String(S.whatsapp || '').replace(/\D+/g, '');
     if (!num) return '';
-    const msg = String(S.whatsappMessage || '').trim();
+    const msg = (String(S.whatsappMessage || '').trim() + (extra ? ' ' + extra : '')).trim();
     return 'https://wa.me/' + num + (msg ? '?text=' + encodeURIComponent(msg + ' ') : '');
   }
 
@@ -578,6 +578,115 @@
     <div class="lightbox" id="lightbox" hidden><button class="lightbox__close" aria-label="${L('Close', 'Fermer')}">×</button><img alt="" /></div>`;
   }
 
+  /* ---------- HOTEL (one hotel or villa) ---------- */
+  function pageHotel(c) {
+    const S = c.settings || {};
+    const want = (new URLSearchParams(location.search).get('h') || '').toLowerCase();
+    const all = pub(c.stays);
+    const s = all.find((x) => hotelSlug(x) === want);
+    if (!s) return null;
+    const r = (c.regions || []).find((x) => x.key === s.region) || { key: s.region, title: DIR[s.region] || '' };
+    const where = r.title || DIR[r.key] || '';
+    const pic = img(s.image);
+    const gallery = (s.gallery || []).map(img).filter(Boolean);
+    const site = safeUrl(s.website);
+    const typeLabel = FR ? (TYPE_FR[s.type] || s.type) : s.type;
+    const wa = whatsappHref(S, s.name + '.');
+    const enquire = stayEnquireUrl(s.name, where);
+    const highlights = (s.highlights || []).filter((x) => String(x || '').trim());
+    const facts = [
+      [L('Coast', 'Côte'), where],
+      [L('Area', 'Lieu'), s.area],
+      [L('Type', 'Type'), typeLabel],
+      [L('Budget', 'Budget'), s.budget ? (FR ? (BUDGET_FR[s.budget] || s.budget) : s.budget) : ''],
+      [L('Rooms / units', 'Chambres / unités'), s.rooms],
+      [L('From the airport', "Depuis l'aéroport"), s.airport],
+      [L('Ideal for', 'Idéal pour'), s.idealFor],
+    ].filter(([, v]) => String(v || '').trim());
+    const others = all.filter((x) => x !== s && x.region === s.region)
+      .sort((a, b) => (!!(b.description || b.image) - !!(a.description || a.image)) || a.name.localeCompare(b.name)).slice(0, 6);
+    const mapQ = [s.name, s.area, 'Mauritius'].filter(Boolean).join(', ');
+    document.title = s.name + ' — ' + L('Hotels & villas in Mauritius', 'Hôtels & villas à Maurice') + ' — ' + (S.siteName || 'Zenitude Concierge');
+    const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = s.description || '';
+    const fallback = L(
+      `${s.name} is one of the addresses we work with in ${regionIn(r)} of Mauritius. Tell us your dates and the kind of stay you have in mind: we will come back with availability, our rates and ideas to make your time there special.`,
+      `${s.name} fait partie des adresses avec lesquelles nous travaillons ${regionIn(r)} de Maurice. Indiquez-nous vos dates et le séjour que vous imaginez : nous revenons vers vous avec les disponibilités, nos tarifs et des idées pour rendre votre séjour unique.`);
+    const services = [
+      [L('Private transfers', 'Transferts privés'), L('Met at the airport and driven to the door in a private vehicle.', "Accueil à l'aéroport et trajet jusqu'à l'hôtel en véhicule privé.")],
+      [L('Tables &amp; spa', 'Restaurants &amp; spa'), L('Restaurant, spa and activity bookings made before you arrive.', 'Réservations de restaurants, de soins et d’activités avant votre arrivée.')],
+      [L('Excursions', 'Excursions'), L('Private days out across the island, planned around your stay.', "Des sorties privées dans toute l'île, organisées autour de votre séjour.")],
+      [L('A concierge on call', 'Un concierge disponible'), L('One contact for every request, from arrival to departure.', "Un seul interlocuteur pour chaque demande, de l'arrivée au départ.")],
+    ];
+    return `
+    <section class="page-hero page-hero--stay page-hero--stay-${esc(r.key)}${pic ? ' has-photo' : ''}">
+      ${pic ? `<div class="page-hero__photo" style="${esc('background-image:' + cssUrl(pic))}"></div>` : `<img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />`}
+      <div class="container page-hero__content">
+        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span><a href="${esc(staysUrl(r.key))}">${ACCOMMODATION} · ${esc(where)}</a><span>/</span>${esc(s.name)}</nav>
+        <p class="eyebrow eyebrow--light reveal">${esc([s.area, typeLabel].filter(Boolean).join(' · ') || where)}</p>
+        <h1 class="page-hero__title reveal">${esc(s.name)}</h1>
+        ${s.description ? `<p class="page-hero__lead reveal">${esc(s.description)}</p>` : ''}
+      </div>
+    </section>
+
+    <section class="section detail-intro" id="intro">
+      <div class="container detail-intro__grid">
+        <div class="detail-intro__text">
+          <p class="eyebrow reveal">${L('The address', "L'adresse")}</p>
+          ${s.intro ? paras(s.intro, 'detail-intro__p reveal') : `<p class="detail-intro__p reveal">${esc(fallback)}</p>`}
+          ${highlights.length ? `<h2 class="hotel-love reveal">${L('What we love', "Ce que nous aimons")}</h2><ul class="includes hotel-highlights reveal">${highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+          <div class="hotel-actions reveal">
+            <a href="${esc(enquire)}" class="btn btn--green">${L('Check availability', 'Vérifier les disponibilités')}</a>
+            ${wa ? `<a href="${esc(wa)}" class="btn btn--ghost-dark" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+            ${site ? `<a class="stay__site" href="${esc(site)}" target="_blank" rel="noopener">${L('Hotel website ↗', "Site de l'hôtel ↗")}</a>` : ''}
+          </div>
+        </div>
+        <aside class="facts reveal">
+          <img src="${A}emblem-gold.png" alt="" class="facts__mark" />
+          <h2>${L('At a glance', 'En bref')}</h2>
+          <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        </aside>
+      </div>
+    </section>
+
+    ${gallery.length ? `
+    <section class="section gallery-section"><div class="container">
+      <p class="eyebrow reveal">${L('Gallery', 'Galerie')}</p>
+      <div class="gallery">${gallery.map((g) => `<a href="${esc(g)}" class="gallery__item reveal" data-lightbox><img src="${esc(g)}" alt="${esc(s.name)}" loading="lazy" data-remove-on-error="a" /></a>`).join('')}</div>
+    </div></section>` : ''}
+
+    <section class="section section--cream hotel-services">
+      <div class="container">
+        <div class="section__head"><p class="eyebrow reveal">${L('With Zenitude Concierge', 'Avec Zenitude Concierge')}</p>
+          <h2 class="section__title reveal">${L('Everything around <em>your stay</em>', 'Tout autour de <em>votre séjour</em>')}</h2></div>
+        <div class="hotel-services__grid">${services.map(([t, d], i) => `<div class="hotel-service reveal"><span class="hl__num">${pad(i + 1)}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+      </div>
+    </section>
+
+    <section class="section hotel-map"><div class="container">
+      <p class="eyebrow reveal">${L('Location', 'Emplacement')}</p>
+      <h2 class="section__title reveal">${esc(s.area || where)}<em>${s.area ? ', ' + esc(where) : ''}</em></h2>
+      <div class="map reveal"><iframe title="${esc(L('Map of ', 'Carte : ') + s.name)}" src="https://maps.google.com/maps?q=${esc(encodeURIComponent(mapQ))}&amp;z=13&amp;hl=${lang}&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+    </div></section>
+
+    <section class="cta-band"><div class="container cta-band__inner">
+      <div><p class="eyebrow eyebrow--light reveal">${esc(s.name)}</p>
+      <h2 class="section__title reveal">${L('Tell us your dates — <em>we handle the rest</em>', "Donnez-nous vos dates — <em>nous nous occupons du reste</em>")}</h2></div>
+      <a href="${esc(enquire)}" class="btn btn--gold reveal">${L('Enquire about this stay', 'Demander ce séjour')}</a>
+    </div></section>
+
+    ${others.length ? `
+    <section class="section more"><div class="container">
+      <div class="section__head"><p class="eyebrow reveal">${L('Also on this coast', 'Sur la même côte')}</p><h2 class="section__title reveal">${L('More stays in', 'Autres séjours')} <em>${esc(regionIn(r))}</em></h2></div>
+      <div class="more__grid">${others.map((o) => { const oi = img(o.image); return `
+        <a class="more__card more__card--stay stay__media--${esc(r.key)} reveal" href="${esc(hotelUrl(o))}"${oi ? ` style="${esc('--photo:' + cssUrl(oi))}"` : ''}>
+          <span class="more__name">${esc(o.name)}</span><span class="more__tag">${esc([o.area, FR ? (TYPE_FR[o.type] || o.type) : o.type].filter(Boolean).join(' · '))}</span><span class="more__go">→</span>
+        </a>`; }).join('')}
+      </div>
+      <p class="hotel-all reveal"><a href="${esc(staysUrl(r.key))}" class="stay__site">${L('See all addresses in', 'Voir toutes les adresses')} ${esc(regionIn(r))} →</a></p>
+    </div></section>` : ''}
+    <div class="lightbox" id="lightbox" hidden><button class="lightbox__close" aria-label="${L('Close', 'Fermer')}">×</button><img alt="" /></div>`;
+  }
+
   /* ---------- ITINERARY (sample journey) ---------- */
   function pageItinerary(c) {
     const list = pub(c.itineraries);
@@ -662,6 +771,9 @@
   }
 
   /* ---------- STAYS (hotels & villas per coast) ---------- */
+  const slugify = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const hotelSlug = (s) => slugify(s.slug || s.name);
+  const hotelUrl = (s) => 'hotel.html?h=' + encodeURIComponent(hotelSlug(s));
   const VILLA_TYPES = ['Villas', 'Private villa', 'Residences'];
   function directory(list, r, hasFeatured) {
     const villas = list.filter((s) => VILLA_TYPES.includes(s.type)).length;
@@ -679,7 +791,7 @@
           </div>
           <ul class="directory__list">
             ${list.map((s) => `<li class="dir-item" data-kind="${VILLA_TYPES.includes(s.type) ? 'villa' : 'hotel'}" data-name="${esc(s.name.toLowerCase())}">
-              <div><span class="dir-item__name">${esc(s.name)}</span><span class="dir-item__type">${esc([s.area, FR ? (TYPE_FR[s.type] || s.type) : s.type].filter(Boolean).join(' · '))}</span></div>
+              <a class="dir-item__link" href="${esc(hotelUrl(s))}"><span class="dir-item__name">${esc(s.name)}</span><span class="dir-item__type">${esc([s.area, FR ? (TYPE_FR[s.type] || s.type) : s.type].filter(Boolean).join(' · '))}</span></a>
               <a class="dir-item__cta" href="${esc(stayEnquireUrl(s.name, where))}" aria-label="${esc(L('Enquire about ', 'Demander ') + s.name)}">${L('Enquire', 'Demander')} <span aria-hidden="true">→</span></a>
             </li>`).join('')}
           </ul>
@@ -729,18 +841,19 @@
           const site = safeUrl(s.website);
           return `
           <article class="stay reveal">
-            <div class="stay__media stay__media--${esc(r.key)}${pic ? '' : ' frame--fallback'}">
+            <a class="stay__media stay__media--${esc(r.key)}${pic ? '' : ' frame--fallback'}" href="${esc(hotelUrl(s))}" tabindex="-1" aria-hidden="true">
               ${pic ? `<img src="${esc(pic)}" alt="${esc(s.name)}" loading="lazy" data-fallback />` : '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />'}
               <img src="${A}emblem-white.png" alt="" class="frame__fallback-emblem" />
               <span class="stay__no">${pad(i + 1)}</span>
-            </div>
+            </a>
             <div class="stay__body">
               <p class="stay__meta">${[s.area, FR ? (TYPE_FR[s.type] || s.type) : s.type].filter(Boolean).map(esc).join(' · ')}</p>
-              <h3>${esc(s.name)}</h3>
+              <h3><a href="${esc(hotelUrl(s))}">${esc(s.name)}</a></h3>
               <p class="stay__desc">${esc(s.description)}</p>
               ${s.budget ? `<p class="stay__budget"><span>${L('Budget', 'Budget')}</span>${esc(FR ? (BUDGET_FR[s.budget] || s.budget) : s.budget)}</p>` : ''}
               <div class="stay__actions">
-                <a class="btn btn--green" href="${esc(stayEnquireUrl(s.name, r.title || DIR[r.key]))}">${L('Enquire about this stay', 'Demander ce séjour')}</a>
+                <a class="btn btn--green" href="${esc(hotelUrl(s))}">${L('View details', 'Voir les détails')}</a>
+                <a class="stay__site" href="${esc(stayEnquireUrl(s.name, r.title || DIR[r.key]))}">${L('Enquire', 'Demander')} →</a>
                 ${site ? `<a class="stay__site" href="${esc(site)}" target="_blank" rel="noopener">${L('Hotel website ↗', "Site de l'hôtel ↗")}</a>` : ''}
               </div>
             </div>
@@ -822,6 +935,7 @@
       PAGE === 'team' ? pageTeam(c) :
       PAGE === 'stays' ? pageStays(c) :
       PAGE === 'itinerary' ? pageItinerary(c) :
+      PAGE === 'hotel' ? pageHotel(c) :
       kind ? pageDetail(c, kind) :
       PAGE === 'privacy' || PAGE === 'terms' ? pageText(c) : null;
     if (html == null) html = pageNotFound();
@@ -829,7 +943,7 @@
       document.title = (c.settings.siteName || 'Zenitude Concierge') + ' — ' + (c.settings.tagline || '');
       const m = document.querySelector('meta[name="description"]'); if (m && c.settings.metaDescription) m.content = c.settings.metaDescription;
     }
-    document.getElementById('site-header').outerHTML = header(c, kind || (PAGE === 'itinerary' ? 'itineraries' : PAGE));
+    document.getElementById('site-header').outerHTML = header(c, kind || (PAGE === 'itinerary' ? 'itineraries' : PAGE === 'hotel' ? 'stays' : PAGE));
     main.innerHTML = html;
     document.getElementById('site-footer').outerHTML = footer(c);
     window.ZenSite.init();
