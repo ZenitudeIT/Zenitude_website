@@ -286,3 +286,11 @@ form.panel .grid-fields { width: 100%; grid-template-columns: 1fr; }
 .f--fr .f__label::after { content: ""; }
 .f__en { font-size: .78rem; color: var(--muted); background: var(--cream); border-radius: 4px; padding: .35rem .55rem; line-height: 1.45; }
 @media (max-width: 860px) { .edit-lang__label { display: none; } }
+
+/* French: untranslated markers */
+.f__todo { display: none; margin-left: .6rem; padding: .1rem .5rem; border-radius: 999px; background: #f4e6c4; color: #7a5a14; font-size: .68rem; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+.f--missing .f__todo { display: inline-block; }
+.f--missing input, .f--missing textarea { border-color: #d9b25c; background: #fffaf0; }
+.chip--todo { background: #f4e6c4; color: #7a5a14; }
+.fr-count { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: #d9b25c; color: #2b2410; font-size: .7rem; font-weight: 700; line-height: 1.4rem; text-align: center; }
+.fr-banner__count { display: block; margin-top: .5rem; font-weight: 600; }

@@ -248,6 +248,33 @@
     return h(tag, { class: 'f ' + cls }, h('span', { class: 'f__label', text: label }), control, hint ? h('small', { class: 'f__hint', text: hint }) : null);
   }
 
+  /* ---- French: what still needs translating ---- */
+  const hasText = (v) => (Array.isArray(v) ? v.some((x) => String(x ?? '').trim()) : String(v ?? '').trim() !== '');
+  function missingIn(obj, fields) {
+    if (!obj || typeof obj !== 'object') return 0;
+    let n = 0;
+    (fields || []).forEach((f) => {
+      if (f.type === 'list') (obj[f.key] || []).forEach((it) => { n += missingIn(it, f.fields); });
+      else if (TRANSLATABLE.includes(f.type) && !f.noTr && hasText(obj[f.key]) && !hasText(obj[f.key + '_fr'])) n++;
+    });
+    return n;
+  }
+  function sectionMissing(key) {
+    const sec = SECTIONS[key], data = content && content[key];
+    if (!sec || !data) return 0;
+    if (sec.kind === 'object') return sec.groups.reduce((n, [, fields, sub]) => n + missingIn(sub ? data[sub] : data, fields), 0);
+    return (Array.isArray(data) ? data : []).reduce((n, it) => n + missingIn(it, sec.fields), 0);
+  }
+  function refreshFrBadges() {
+    document.querySelectorAll('.side__link[data-route]').forEach((a) => {
+      let b = a.querySelector('.fr-count');
+      const n = EDIT_LANG === 'fr' && SECTIONS[a.dataset.route] ? sectionMissing(a.dataset.route) : 0;
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = h('span', { class: 'fr-count', title: 'Texts without French' }); a.append(b); }
+      b.textContent = n;
+    });
+  }
+
   function renderField(obj, f, onLabelChange) {
     const fr = EDIT_LANG === 'fr' && TRANSLATABLE.includes(f.type) && !f.noTr;
     if (fr) {
@@ -256,13 +283,23 @@
       const en = obj[f.key];
       const enText = Array.isArray(en) ? en.filter(Boolean).join(' · ') : String(en ?? '');
       const ref = enText ? h('small', { class: 'f__en', text: 'English: ' + (enText.length > 220 ? enText.slice(0, 220) + '…' : enText) }) : null;
-      const setFr = (v) => { obj[k] = v; markDirty(); };
-      const label = f.label + ' — FR';
-      if (f.type === 'strings') return h('div', { class: 'f f--fr' }, h('span', { class: 'f__label', text: label }), stringsEditor(obj, k), ref);
-      const control = f.type === 'text'
-        ? h('input', { type: 'text', value: obj[k] ?? '', placeholder: enText.slice(0, 80), oninput: (e) => setFr(e.target.value) })
-        : h('textarea', { rows: f.rows, placeholder: enText.slice(0, 120), oninput: (e) => setFr(e.target.value) }, obj[k] ?? '');
-      return h('label', { class: 'f f--fr' }, h('span', { class: 'f__label', text: label }), control, ref);
+      const missing = () => hasText(en) && !hasText(obj[k]);
+      const tag = h('span', { class: 'f__todo', text: 'Not translated yet' });
+      let box;
+      const sync = () => { if (box) box.classList.toggle('f--missing', missing()); refreshFrBadges(); };
+      const setFr = (v) => { obj[k] = v; markDirty(); sync(); };
+      const label = h('span', { class: 'f__label' }, f.label + ' — FR', tag);
+      if (f.type === 'strings') {
+        box = h('div', { class: 'f f--fr' }, label, stringsEditor(obj, k), ref);
+        box.addEventListener('input', () => setTimeout(sync)); box.addEventListener('click', () => setTimeout(sync));
+      } else {
+        const control = f.type === 'text'
+          ? h('input', { type: 'text', value: obj[k] ?? '', placeholder: enText.slice(0, 80), oninput: (e) => setFr(e.target.value) })
+          : h('textarea', { rows: f.rows, placeholder: enText.slice(0, 120), oninput: (e) => setFr(e.target.value) }, obj[k] ?? '');
+        box = h('label', { class: 'f f--fr' }, label, control, ref);
+      }
+      box.classList.toggle('f--missing', missing());
+      return box;
     }
     const set = (v) => { obj[f.key] = v; markDirty(); if (onLabelChange) onLabelChange(); };
     switch (f.type) {
@@ -376,6 +413,7 @@
               cfg.thumbKey ? h('span', { class: 'item__thumb' }, item[cfg.thumbKey] ? previewImg(item[cfg.thumbKey], { alt: '', onerror: (e) => e.target.remove() }) : null) : h('span', { class: 'item__num', text: String(i + 1).padStart(2, '0') }),
               h('div', { class: 'item__text' }, title, sub),
               item.published === false ? h('span', { class: 'chip chip--muted', text: 'Hidden' }) : null,
+              EDIT_LANG === 'fr' && missingIn(item, cfg.fields) ? h('span', { class: 'chip chip--todo', text: missingIn(item, cfg.fields) + ' to translate' }) : null,
               cfg === SECTIONS.stays && item.name ? h('a', { class: 'icon-btn', href: `../hotel.html?h=${encodeURIComponent(String(item.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''))}`, target: '_blank', title: 'View hotel page (saved version)' }, '↗') : null,
               cfg.page && item.slug ? h('a', { class: 'icon-btn', href: `../${cfg.page}.html?slug=${encodeURIComponent(item.slug)}`, target: '_blank', title: 'View page (saved version)' }, '↗') : null,
               h('button', { class: 'icon-btn', type: 'button', title: 'Move up', disabled: i === 0, onclick: () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; markDirty(); draw(); } }, '↑'),
@@ -488,7 +526,11 @@
     const banner = demoBanner(); if (banner) view.append(banner);
     if (EDIT_LANG === 'fr' && SECTIONS[route]) view.append(h('div', { class: 'fr-banner' },
       h('strong', { text: 'You are editing the French version.' }),
-      ' Each text field shows the English original underneath. Empty French fields show the English text on the French site. Photos, links, page addresses and on/off switches are shared by both languages — switch to English to change them.'));
+      ' Each text field shows the English original underneath. Empty French fields show the English text on the French site. Photos, links, page addresses and on/off switches are shared by both languages — switch to English to change them.',
+      h('span', { class: 'fr-banner__count' }, sectionMissing(route)
+        ? `${sectionMissing(route)} text${sectionMissing(route) > 1 ? 's' : ''} in this section still ha${sectionMissing(route) > 1 ? 've' : 's'} no French — marked “Not translated yet”.`
+        : 'Everything in this section is translated ✓')));
+    refreshFrBadges();
     const views = { dashboard: viewDashboard, enquiries: viewEnquiries, media: viewMedia, backups: viewBackups, account: viewAccount };
     const run = views[route] || (SECTIONS[route] && ((v) => viewSection(v, route)));
     if (!run) { location.hash = '#dashboard'; return; }
