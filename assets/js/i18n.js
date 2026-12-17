@@ -72,14 +72,16 @@
     return text.split(/(\n\s*\n)/).map((part) => (/^\n\s*\n$/.test(part) ? part : (m.get(norm(part)) || part))).join('');
   }
 
+  // Technical values (page addresses, keys, links, photos…) must never be translated.
+  const TECH = new Set(['slug', 'key', 'region', 'theme', 'type', 'id', 'image', 'photo', 'heroImage', 'aboutImage', 'heroVideo', 'video', 'poster', 'website', 'url', 'href', 'link', 'email', 'salesEmail', 'phone', 'whatsapp', 'mapQuery', 'budget', 'name', 'author', 'siteName', 'gallery', 'published', '_migrations']);
   function localize(o) {
     if (lang === 'en' || !o || typeof o !== 'object') return o;
-    if (Array.isArray(o)) return o.map((x) => (typeof x === 'string' ? recall(x) : localize(x)));
+    if (Array.isArray(o)) return o.map((x) => (typeof x === 'string' ? (/^[\w-]+$/.test(x) ? x : recall(x)) : localize(x)));
     const out = {};
     for (const [k, v] of Object.entries(o)) {
       if (k.endsWith('_fr')) continue;
       const tr = o[k + '_fr'];
-      out[k] = filled(tr) ? tr : typeof v === 'string' ? recall(v) : localize(v);
+      out[k] = filled(tr) ? tr : typeof v === 'string' ? (TECH.has(k) || /^[\w-]+$/.test(v) ? v : recall(v)) : localize(v);
     }
     return out;
   }
