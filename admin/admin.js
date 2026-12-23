@@ -707,8 +707,85 @@
             } }, 'Delete')));
       }) : [h('p', { class: 'muted', text: 'No images uploaded yet.' })]));
     };
-    view.append(drop, grid);
+    view.append(bulkHotelPhotos(), drop, grid);
     await load();
+  }
+
+  /* ---- Hotel photos in bulk: files named "<hotel name> 1.jpg", "<hotel name> 2.jpg"… ---- */
+  const foldName = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
+  function matchHotelFiles(files) {
+    const stays = content.stays || [];
+    const byName = new Map(stays.map((s) => [foldName(s.name), s]));
+    return [...files].map((file) => {
+      const base = file.name.replace(/\.[a-z0-9]+$/i, '');
+      const m = base.match(/^(.*?)[\s_\-()]*(\d{1,2})?\)?$/);
+      const key = foldName(m ? m[1] : base), num = m && m[2] ? +m[2] : 1;
+      let hotel = byName.get(key);
+      if (!hotel && key.length >= 4) {
+        const c = stays.filter((s) => { const k = foldName(s.name); return k.includes(key) || key.includes(k); });
+        if (c.length === 1) hotel = c[0];
+      }
+      return { file, hotel, num };
+    }).sort((a, b) => (a.hotel ? a.hotel.name : '~').localeCompare(b.hotel ? b.hotel.name : '~') || a.num - b.num);
+  }
+  async function applyHotelPhotos(rows, onProgress) {
+    let done = 0;
+    for (const r of rows) {
+      if (!r.hotel || r.skip) continue;
+      onProgress && onProgress(r, 'uploading');
+      try {
+        const ref = await Store.uploadImage(r.file);
+        const h0 = r.hotel;
+        if (r.num === 1) { if (h0.image && h0.image !== ref) h0.gallery = [h0.image, ...(h0.gallery || [])].filter((x) => x !== ref); h0.image = ref; }
+        else { h0.gallery = [...(h0.gallery || [])]; if (!h0.gallery.includes(ref)) h0.gallery.push(ref); }
+        r.ok = true; done++; onProgress && onProgress(r, 'done');
+      } catch (e) { r.error = e.message; onProgress && onProgress(r, 'error'); }
+    }
+    if (done) markDirty();
+    return done;
+  }
+  window.ZenBulkHotelPhotos = async (files) => applyHotelPhotos(matchHotelFiles(files)); // used for assisted imports
+
+  function bulkHotelPhotos() {
+    const panel = h('div', { class: 'panel bulk' });
+    const show = (rows) => {
+      const dimsOf = (f) => (window.createImageBitmap ? createImageBitmap(f).then((b) => { const d = [b.width, b.height]; b.close && b.close(); return d; }).catch(() => null) : Promise.resolve(null));
+      const list = h('ul', { class: 'bulk__list' });
+      const status = new Map();
+      rows.forEach((r) => {
+        const st = h('span', { class: 'bulk__st' });
+        status.set(r, st);
+        const li = h('li', { class: 'bulk__row' + (r.hotel ? '' : ' is-bad') },
+          h('span', { class: 'bulk__file', text: r.file.name }),
+          h('span', { class: 'bulk__arrow', text: '→' }),
+          h('span', { class: 'bulk__to', text: r.hotel ? `${r.hotel.name} · ${r.num === 1 ? 'main photo' : 'slideshow'}` : 'No matching hotel — rename the file' }),
+          st);
+        list.append(li);
+        dimsOf(r.file).then((d) => { if (d && Math.max(d[0], d[1]) < 1200) { r.small = true; st.textContent = `too small (${d[0]}×${d[1]}) — skipped`; r.skip = true; li.classList.add('is-bad'); } });
+      });
+      const ok = rows.filter((r) => r.hotel).length;
+      const go = h('button', { class: 'btn btn--primary', type: 'button', disabled: !ok, onclick: async () => {
+        go.disabled = true; go.textContent = 'Uploading…';
+        const n = await applyHotelPhotos(rows, (r, state) => { const st = status.get(r); st.textContent = state === 'uploading' ? 'uploading…' : state === 'done' ? '✓ added' : '✗ ' + (r.error || 'failed'); });
+        go.textContent = `${n} photo${n === 1 ? '' : 's'} added`;
+        toast(n ? `${n} photos added to hotels — click “Save & publish” to put them live.` : 'No photos were added.', n ? 'ok' : 'error');
+      } }, `Upload & add ${ok} photo${ok === 1 ? '' : 's'} to hotels`);
+      panel.replaceChildren(h('h2', { class: 'panel__title', text: 'Hotel photos in bulk' }),
+        h('p', { class: 'muted', text: `${ok} of ${rows.length} files matched a hotel. Photos smaller than 1200 px are skipped.` }),
+        list, h('div', { class: 'bulk__acts' }, go, h('button', { class: 'btn btn--ghost', type: 'button', onclick: reset }, 'Start again')));
+    };
+    const reset = () => {
+      const pick = h('label', { class: 'drop drop--bulk' },
+        h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => e.target.files.length && show(matchHotelFiles(e.target.files)) }),
+        h('strong', { text: 'Choose or drop hotel photos' }),
+        h('span', { class: 'muted', text: 'Name each file after the hotel, then a number: “Constance Prince Maurice 1.jpg” (main photo), “Constance Prince Maurice 2.jpg”, “… 3.jpg” (slideshow).' }));
+      ['dragenter', 'dragover'].forEach((ev) => pick.addEventListener(ev, (e) => { e.preventDefault(); pick.classList.add('is-over'); }));
+      ['dragleave', 'drop'].forEach((ev) => pick.addEventListener(ev, (e) => { e.preventDefault(); pick.classList.remove('is-over'); }));
+      pick.addEventListener('drop', (e) => e.dataTransfer.files.length && show(matchHotelFiles(e.dataTransfer.files)));
+      panel.replaceChildren(h('h2', { class: 'panel__title', text: 'Hotel photos in bulk' }), pick);
+    };
+    reset();
+    return panel;
   }
 
   async function viewBackups(view) {

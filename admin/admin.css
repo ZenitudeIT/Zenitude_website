@@ -327,3 +327,15 @@ form.panel .grid-fields { width: 100%; grid-template-columns: 1fr; }
 .users__warn { padding: .9rem 1rem; border-radius: 8px; background: #fff6e0; color: #7a5a14; }
 @media (max-width: 700px) { .users__fields { grid-template-columns: 1fr; } .users__row { flex-wrap: wrap; } }
 .dash > .users { grid-column: 1 / -1; order: -1; }
+
+/* Media → hotel photos in bulk */
+.bulk { margin-bottom: 1.4rem; }
+.drop--bulk { background: #fbf6ea; }
+.bulk__list { list-style: none; margin: .8rem 0; padding: 0; max-height: 360px; overflow: auto; border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 8px; }
+.bulk__row { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.4fr) auto; gap: .6rem; align-items: center; padding: .55rem .8rem; border-bottom: 1px solid var(--line, rgba(0,0,0,.06)); font-size: .9rem; }
+.bulk__row:last-child { border-bottom: 0; }
+.bulk__file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a756c; }
+.bulk__to { font-weight: 500; color: var(--moss); }
+.bulk__row.is-bad .bulk__to, .bulk__row.is-bad .bulk__st { color: #a33; }
+.bulk__st { font-size: .8rem; color: #7a756c; white-space: nowrap; }
+.bulk__acts { display: flex; gap: .6rem; flex-wrap: wrap; }
