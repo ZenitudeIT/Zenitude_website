@@ -618,8 +618,6 @@
     <section class="page-hero page-hero--stay page-hero--stay-${esc(r.key)}${pic ? ' has-photo' : ''}">
       ${pic ? `<div class="page-hero__photo" style="${esc('background-image:' + cssUrl(pic))}"></div>` : `<img src="${A}emblem-white.png" alt="" class="hero__watermark" aria-hidden="true" />`}
       <div class="container page-hero__content">
-        <nav class="crumbs reveal" aria-label="${L('Breadcrumb', "Fil d'Ariane")}"><a href="index.html">${L('Home', 'Accueil')}</a><span>/</span><a href="${esc(staysUrl(r.key))}">${ACCOMMODATION} · ${esc(where)}</a><span>/</span>${esc(s.name)}</nav>
-        <p class="eyebrow eyebrow--light reveal">${esc([s.area, typeLabel].filter(Boolean).join(' · ') || where)}</p>
         <h1 class="page-hero__title reveal">${esc(s.name)}</h1>
         ${s.description ? `<p class="page-hero__lead reveal">${esc(s.description)}</p>` : ''}
       </div>
