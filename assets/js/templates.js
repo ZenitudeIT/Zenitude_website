@@ -29,7 +29,7 @@
     return src.replace(/^\/+/, '');
   };
   const vidSrc = (src) => {
-    src = String(src || '').trim();
+    src = String(src || '').trim().replace(/^https?:\/\/(?:github\.com\/ZenitudeIT\/Zenitude_website\/(?:blob|raw)\/main|raw\.githubusercontent\.com\/ZenitudeIT\/Zenitude_website\/main)\//i, '').replace(/\?raw=true$/, '');
     if (!src) return '';
     if (/^https?:\/\//i.test(src)) return src;
     if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return '';

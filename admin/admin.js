@@ -333,7 +333,11 @@
         };
         preview.addEventListener('error', () => { if (preview.getAttribute('src')) status.textContent = '⚠ This video could not be loaded — check the link or file path.'; });
         preview.addEventListener('loadedmetadata', () => { status.textContent = `✓ ${preview.videoWidth}×${preview.videoHeight}, ${Math.round(preview.duration)} s`; });
-        const input = h('input', { type: 'text', value: obj[f.key] ?? '', placeholder: 'assets/video/hero.mp4 or https://…/video.mp4', oninput: (e) => set(e.target.value.trim()), onchange: (e) => show(e.target.value) });
+        // A GitHub page link to a file in this repository (…/blob/main/assets/video/x.mp4) becomes the file's own path.
+        const fixGithub = (v) => String(v || '').trim().replace(/^https?:\/\/(?:github\.com\/ZenitudeIT\/Zenitude_website\/(?:blob|raw)\/main|raw\.githubusercontent\.com\/ZenitudeIT\/Zenitude_website\/main|zenitudeit\.github\.io\/Zenitude_website)\//i, '').replace(/\?raw=true$/, '');
+        const input = h('input', { type: 'text', value: obj[f.key] ?? '', placeholder: 'assets/video/hero.mp4 or https://…/video.mp4',
+          oninput: (e) => set(e.target.value.trim()),
+          onchange: (e) => { const v = fixGithub(e.target.value); if (v !== e.target.value.trim()) { e.target.value = v; set(v); toast('GitHub link changed to the file path: ' + v, 'info'); } show(v); } });
         show(obj[f.key]);
         return field(f.label, h('div', { class: 'vidf' }, input, preview, status), f.hint, 'f--image', 'div');
       }
