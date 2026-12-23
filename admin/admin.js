@@ -435,6 +435,10 @@
   async function uploadFiles(files) {
     const out = [];
     for (const file of [...files]) {
+      // Warn about photos that are too small: they look blurry once shown large on the website.
+      const dim = await (window.createImageBitmap ? createImageBitmap(file).then((bm) => { const d = { w: bm.width, h: bm.height }; bm.close && bm.close(); return d; }).catch(() => null) : null);
+      if (dim && Math.max(dim.w, dim.h) < 1200
+        && !(await confirmBox(`“${file.name}” is only ${dim.w} × ${dim.h} pixels, so it will look blurry on the website. Use a larger photo — at least 1600 pixels wide (an original photo or the hotel’s press kit, not a thumbnail or a screenshot). Upload it anyway?`, 'Upload anyway'))) continue;
       try { toast(`Uploading ${file.name}…`, 'info'); out.push(await Store.uploadImage(file)); }
       catch (e) { toast(`${file.name}: ${e.message}`, 'error'); }
     }
