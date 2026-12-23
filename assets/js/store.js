@@ -295,7 +295,12 @@
         try {
           const { user } = await f.auth().signInWithEmailAndPassword(email, password);
           const adm = await f.firestore().doc('admins/' + user.uid).get();
-          if (!adm.exists) { await f.auth().signOut(); throw new Error('This account is not an admin. Ask the IT team to add it in Firebase (admins collection).'); }
+          if (!adm.exists) {
+            // Leave an access request that website admins can approve in Account → Users.
+            const sent = await f.firestore().doc('accessRequests/' + user.uid).set({ email: user.email || email, at: firebase.firestore.FieldValue.serverTimestamp() }).then(() => true).catch(() => false);
+            await f.auth().signOut();
+            throw new Error(sent ? 'This account is not an admin yet. A request has been sent: an admin can approve it in Account → Users. Then sign in again.' : 'This account is not an admin. Ask an admin to add it in Account → Users.');
+          }
           return user;
         } catch (e) {
           if (/auth\/(invalid-credential|wrong-password|user-not-found|invalid-email)/.test(e.code || '')) throw new Error('Incorrect email or password.');
@@ -312,6 +317,10 @@
           cb(adm && adm.exists ? u : null);
         });
       },
+      async sendReset(email) {
+        const f = await fb(['auth']);
+        await f.auth().sendPasswordResetEmail(email);
+      },
       async changePassword(current, next) {
         const f = await fb(['auth']);
         const u = f.auth().currentUser;
@@ -321,6 +330,52 @@
       },
     },
   };
+
+  /* ---- admin users (Account → Users) ---- */
+  remote.users = {
+    async list() {
+      const d = await db();
+      const [a, r] = await Promise.all([d.collection('admins').get(), d.collection('accessRequests').get().catch(() => ({ docs: [] }))]);
+      const admins = a.docs.map((x) => ({ uid: x.id, email: x.data().email || x.data().email1 || '', name: x.data().name || '', addedAt: ts(x.data().addedAt), addedBy: x.data().addedBy || '' }));
+      const ids = new Set(admins.map((x) => x.uid));
+      const requests = r.docs.filter((x) => !ids.has(x.id)).map((x) => ({ uid: x.id, email: x.data().email || '', at: ts(x.data().at) }));
+      return { admins, requests };
+    },
+    // Creates the sign-in account (in a separate Firebase instance, so the current admin stays signed in),
+    // gives it admin rights and emails a "set your password" link.
+    async add(email, name, by) {
+      const f = await fb(['auth', 'firestore']);
+      email = String(email || '').trim().toLowerCase();
+      const tmp = f.initializeApp(cfg, 'add-user-' + Date.now());
+      let uid;
+      try {
+        const pw = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => (b % 36).toString(36)).join('') + 'A!9';
+        uid = (await tmp.auth().createUserWithEmailAndPassword(email, pw)).user.uid;
+        await tmp.auth().signOut();
+      } catch (e) {
+        if (/email-already-in-use/.test(e.code || '')) throw new Error('This email already has an account (for example from Zenitude Desk). Ask them to sign in once at this admin page: their request will then appear below for you to approve.');
+        if (/invalid-email/.test(e.code || '')) throw new Error('That email address is not valid.');
+        if (/operation-not-allowed|admin-restricted/.test(e.code || '')) throw new Error('Creating accounts is switched off in Firebase (Authentication → Settings → User actions → enable “create”).');
+        throw e;
+      } finally { tmp.delete().catch(() => {}); }
+      await f.firestore().doc('admins/' + uid).set({ email, name: String(name || '').trim().slice(0, 80), addedAt: firebase.firestore.FieldValue.serverTimestamp(), addedBy: by || '' });
+      await f.auth().sendPasswordResetEmail(email).catch(() => {});
+      return uid;
+    },
+    async approve(req, by) {
+      const d = await db();
+      await d.doc('admins/' + req.uid).set({ email: req.email, name: '', addedAt: firebase.firestore.FieldValue.serverTimestamp(), addedBy: by || '' });
+      await d.doc('accessRequests/' + req.uid).delete().catch(() => {});
+    },
+    async dismiss(uid) { await (await db()).doc('accessRequests/' + uid).delete(); },
+    async remove(uid) { await (await db()).doc('admins/' + uid).delete(); },
+  };
+  local.users = {
+    async list() { return { admins: [{ uid: 'local', email: 'demo', name: 'Demo mode' }], requests: [] }; },
+    async add() { throw new Error('Connect Firebase to manage admin users.'); },
+    async approve() {}, async dismiss() {}, async remove() {},
+  };
+  local.auth.sendReset = async () => { throw new Error('Connect Firebase first.'); };
 
   window.ZenStore = MODE === 'firebase' ? remote : local;
   window.ZenStore.defaults = () => clone(DEFAULT);

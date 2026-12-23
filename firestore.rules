@@ -50,9 +50,26 @@ service cloud.firestore {
     }
 
     // Admin list: a user may only check their own entry. Nobody can write from the website.
+    // Website admin list: managed from the website admin (Account → Users).
+    // Admins can see, add and remove admins, but never remove themselves (so the last admin can't lock everyone out).
     match /admins/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'name', 'addedAt', 'addedBy'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 160
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80));
+      allow update: if false;
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    // Access requests: someone with an account (e.g. Zenitude Desk) who signs in to the website admin
+    // without rights leaves a request; website admins approve or dismiss it.
+    match /accessRequests/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'at'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
     }
   }
 }

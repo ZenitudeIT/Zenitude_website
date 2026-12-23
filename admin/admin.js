@@ -780,12 +780,64 @@
           field('New password', h('input', { type: 'password', autocomplete: 'new-password', required: true, oninput: (e) => { pw.next = e.target.value; } }), 'At least 10 characters.'),
           field('Repeat new password', h('input', { type: 'password', autocomplete: 'new-password', required: true, oninput: (e) => { pw.confirm = e.target.value; } }))),
         h('button', { class: 'btn btn--primary', type: 'submit' }, 'Update password')),
-      h('div', { class: 'panel' }, h('h2', { class: 'panel__title', text: 'Adding another admin' }),
-        h('ol', { class: 'steps' },
-          h('li', {}, 'Firebase console → Authentication → Add user (email + temporary password).'),
-          h('li', {}, 'Copy the new user\'s UID.'),
-          h('li', {}, 'Firestore → collection ', h('code', { text: 'admins' }), ' → add a document whose ID is that UID (add a field "email").'),
-          h('li', {}, 'To remove access, delete that document (and optionally the user).')))));
+      usersPanel()));
+  }
+
+  /* ---- Users: who can sign in to this admin ---- */
+  function usersPanel() {
+    const box = h('div', { class: 'panel users' });
+    const me = USER && USER.uid;
+    const form = { email: '', name: '' };
+    const load = async () => {
+      box.replaceChildren(h('h2', { class: 'panel__title', text: 'Users' }), h('p', { class: 'muted', text: 'Loading…' }));
+      let data;
+      try { data = await Store.users.list(); }
+      catch (e) {
+        box.replaceChildren(h('h2', { class: 'panel__title', text: 'Users' }),
+          h('p', { class: 'users__warn', text: /permission/i.test(e.message || '') ? 'To manage users here, the new Firestore rules must be published first (Firebase console → Firestore → Rules). Ask your IT team or Claude for the rules file.' : (e.message || String(e)) }));
+        return;
+      }
+      const act = (fn, ok) => async () => { try { await fn(); if (ok) toast(ok); load(); } catch (e) { fail(e); } };
+      const row = (u) => h('li', { class: 'users__row' },
+        h('span', { class: 'users__avatar', text: (u.name || u.email || '?').trim().charAt(0).toUpperCase() }),
+        h('div', { class: 'users__who' },
+          h('strong', { text: u.name || u.email || u.uid }),
+          h('small', { class: 'muted', text: [u.name ? u.email : '', u.uid === me ? 'you' : '', u.addedAt ? 'added ' + fmtDate(u.addedAt) + (u.addedBy ? ' by ' + u.addedBy : '') : ''].filter(Boolean).join(' · ') })),
+        h('div', { class: 'users__acts' },
+          u.email ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', title: 'Email them a link to choose a new password', onclick: act(() => Store.auth.sendReset(u.email), `Password reset email sent to ${u.email}`) }, 'Send password reset') : null,
+          u.uid === me ? null : h('button', { class: 'btn btn--ghost btn--sm users__remove', type: 'button', onclick: async () => {
+            if (await confirmBox(`Remove admin access for ${u.email || u.uid}? They will no longer be able to sign in to this admin. (Their account stays, so it does not affect Zenitude Desk.)`, 'Remove access')) act(() => Store.users.remove(u.uid), 'Access removed')();
+          } }, 'Remove')));
+      const reqRow = (r) => h('li', { class: 'users__row users__row--req' },
+        h('span', { class: 'users__avatar users__avatar--req', text: '?' }),
+        h('div', { class: 'users__who' }, h('strong', { text: r.email || r.uid }), h('small', { class: 'muted', text: 'asked for access' + (r.at ? ' · ' + fmtDate(r.at) : '') })),
+        h('div', { class: 'users__acts' },
+          h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: act(() => Store.users.approve(r, USER && USER.email), `${r.email} is now an admin`) }, 'Approve'),
+          h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: act(() => Store.users.dismiss(r.uid), 'Request dismissed') }, 'Dismiss')));
+      const addForm = h('form', { class: 'users__add', onsubmit: async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Adding…';
+        try {
+          await Store.users.add(form.email, form.name, USER && USER.email);
+          toast(`${form.email} added. They will receive an email to set their password.`);
+          load();
+        } catch (err) { fail(err); btn.disabled = false; btn.textContent = 'Add admin'; }
+      } },
+        h('h3', { class: 'users__sub', text: 'Add an admin' }),
+        h('div', { class: 'users__fields' },
+          h('input', { type: 'email', required: true, placeholder: 'Email address', autocomplete: 'off', oninput: (e) => { form.email = e.target.value; } }),
+          h('input', { type: 'text', placeholder: 'Name (optional)', autocomplete: 'off', oninput: (e) => { form.name = e.target.value; } }),
+          h('button', { class: 'btn btn--primary', type: 'submit' }, 'Add admin')),
+        h('p', { class: 'f__hint', text: 'They get an email with a link to choose their own password, then sign in here. Someone who already has an account (e.g. Zenitude Desk) just signs in here once and appears under “Waiting for approval”.' }));
+      box.replaceChildren(...[
+        h('h2', { class: 'panel__title', text: 'Users' }),
+        h('p', { class: 'muted', text: 'Everyone listed here can sign in to this admin and publish changes.' }),
+        data.requests.length ? h('div', {}, h('h3', { class: 'users__sub', text: `Waiting for approval (${data.requests.length})` }), h('ul', { class: 'users__list' }, data.requests.map(reqRow))) : null,
+        h('ul', { class: 'users__list' }, data.admins.sort((a, b) => (a.uid === me ? -1 : b.uid === me ? 1 : (a.email || '').localeCompare(b.email || ''))).map(row)),
+        addForm].filter(Boolean));
+    };
+    load();
+    return box;
   }
 
   /* ======================= save / discard ======================= */
@@ -819,6 +871,7 @@
   }
 
   /* ======================= auth ======================= */
+  let signingIn = false; // while signing in, keep the form (and its error message) on screen
   function renderLogin(msg) {
     const vals = {};
     const err = h('p', { class: 'auth__err', role: 'alert', text: msg || '' });
@@ -826,8 +879,9 @@
     app.className = 'auth';
     app.replaceChildren(h('form', { class: 'auth__box', onsubmit: async (e) => {
       e.preventDefault(); err.textContent = ''; btn.disabled = true;
+      signingIn = true;
       try { await Store.auth.login(vals.email, vals.password); } catch (ex) { err.textContent = ex.message; }
-      btn.disabled = false;
+      signingIn = false; btn.disabled = false;
     } },
       h('img', { src: '../assets/img/logo-green.png', alt: 'Zenitude Concierge', class: 'auth__logo' }),
       h('h1', { text: 'Admin sign in' }), h('p', { class: 'muted', text: 'Manage the Zenitude Concierge website.' }),
@@ -853,7 +907,7 @@
         const was = USER;
         USER = u;
         if (u && !was) startApp().catch(fail);
-        if (!u) { content = null; renderLogin(was ? 'You have been signed out.' : ''); }
+        if (!u && !(signingIn && !was)) { content = null; renderLogin(was ? 'You have been signed out.' : ''); }
       });
     } catch (e) {
       app.className = 'auth';
