@@ -54,6 +54,15 @@ window.ZenSite = { init() {
       const small = matchMedia('(max-width: 768px)').matches;
       heroVideo.src = (small && heroVideo.dataset.srcMobile) || heroVideo.dataset.src;
       heroVideo.muted = true; // browsers only autoplay muted videos
+      // Cinematic opening: the footage plays on its own first, then the title fades in.
+      // Coming back from another page of the site (or pressing Back) gets a short version.
+      const fromSite = document.referrer && new URL(document.referrer, location.href).host === location.host;
+      const quick = fromSite || (performance.getEntriesByType && (performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward');
+      hero.classList.add('hero--intro');
+      const endIntro = () => hero.classList.remove('hero--intro');
+      const introTimer = setTimeout(endIntro, quick ? 1200 : 4500);
+      heroVideo.addEventListener('playing', () => { clearTimeout(introTimer); setTimeout(endIntro, quick ? 400 : 2500); }, { once: true });
+      heroVideo.addEventListener('error', endIntro);
       let userPaused = false;
       const setPlaying = (on) => {
         hero.classList.toggle('is-video-paused', !on);

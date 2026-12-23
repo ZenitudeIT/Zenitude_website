@@ -281,7 +281,8 @@
     const titleLines = String(H.heroTitle || '').split('\n').map((l) => l.trim()).filter(Boolean);
     const video = vidSrc(H.heroVideo);
     const videoMobile = vidSrc(H.heroVideoMobile);
-    const poster = img(H.heroPoster);
+    // absolute address, so it also works inside the stylesheet variable (--poster)
+    const poster = (() => { const p0 = img(H.heroPoster); try { return p0 && !/^(data:|blob:)/.test(p0) ? new URL(p0, location.href).href : p0; } catch (e) { return p0; } })();
     return `
     <section class="hero${video ? ' hero--video' : ''}"${video && poster ? ` style="${esc('--poster:' + cssUrl(poster))}"` : ''}>
       ${video ? `

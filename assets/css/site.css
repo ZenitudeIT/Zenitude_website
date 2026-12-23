@@ -896,18 +896,23 @@ button { font: inherit; background: none; border: 0; color: inherit; }
 }
 .hero--video.is-video-ready .hero__media { opacity: 1; transform: none; }
 .hero--video .hero__bg { z-index: 1; }
-/* legibility veil over the footage, in the brand's moss tones */
+/* legibility veil: neutral and light, only where the text sits (bottom & left) */
 .hero--video .hero__bg::before {
   content: ""; position: absolute; inset: 0;
   background:
-    linear-gradient(180deg, rgba(15, 34, 17, .55) 0%, rgba(15, 34, 17, .15) 35%, rgba(15, 34, 17, .25) 60%, rgba(15, 34, 17, .85) 100%),
-    linear-gradient(90deg, rgba(15, 34, 17, .55) 0%, rgba(15, 34, 17, 0) 65%);
+    linear-gradient(180deg, rgba(0, 0, 0, .38) 0%, rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, .55) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, 0) 60%);
+  transition: opacity 1.8s var(--ease);
 }
-.hero--video .hero__watermark { opacity: .035; }
-.hero--video .hero__waves { display: none; }
-.hero--video::after { z-index: 1; }
+.hero--video .hero__watermark, .hero--video .hero__waves { display: none; }
+.hero--video::after { display: none; } /* no film grain over real footage */
 .hero--video .hero__content, .hero--video .hero__scroll { z-index: 2; }
-.hero--video .hero__title { text-shadow: 0 2px 30px rgba(0, 0, 0, .25); }
+/* cinematic opening: the footage plays on its own, then the words arrive */
+.hero--video .hero__content, .hero--video .hero__scroll { transition: opacity 1.8s var(--ease), transform 1.8s var(--ease); }
+.hero--video.hero--intro .hero__content, .hero--video.hero--intro .hero__scroll { opacity: 0; transform: translateY(28px); }
+.hero--video.hero--intro .hero__bg::before { opacity: 0; }
+.hero--video .hero__title { text-shadow: 0 2px 30px rgba(0, 0, 0, .35); }
+.hero--video .hero__lead, .hero--video .hero__eyebrow { text-shadow: 0 1px 14px rgba(0, 0, 0, .35); }
 
 .hero__vctrl { position: absolute; right: clamp(1rem, 3vw, 2.4rem); bottom: 2.2rem; z-index: 3; display: flex; gap: .6rem; }
 .hero__vbtn {
