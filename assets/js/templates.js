@@ -594,10 +594,8 @@
     const wa = whatsappHref(S, s.name + '.');
     const enquire = stayEnquireUrl(s.name, where);
     const highlights = (s.highlights || []).filter((x) => String(x || '').trim());
+    const photos = [pic, ...gallery].filter((x, i, a) => x && a.indexOf(x) === i);
     const facts = [
-      [L('Coast', 'Côte'), where],
-      [L('Area', 'Lieu'), s.area],
-      [L('Type', 'Type'), typeLabel],
       [L('Budget', 'Budget'), s.budget ? (FR ? (BUDGET_FR[s.budget] || s.budget) : s.budget) : ''],
       [L('Rooms / units', 'Chambres / unités'), s.rooms],
       [L('From the airport', "Depuis l'aéroport"), s.airport],
@@ -628,11 +626,12 @@
       </div>
     </section>
 
-    <section class="section detail-intro" id="intro">
+    <section class="section detail-intro detail-intro--hotel" id="intro">
       <div class="container detail-intro__grid">
         <div class="detail-intro__text">
           <p class="eyebrow reveal">${L('The address', "L'adresse")}</p>
           ${s.intro ? paras(s.intro, 'detail-intro__p reveal') : `<p class="detail-intro__p reveal">${esc(fallback)}</p>`}
+          ${facts.length ? `<dl class="hotel-facts reveal">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
           ${highlights.length ? `<h2 class="hotel-love reveal">${L('What we love', "Ce que nous aimons")}</h2><ul class="includes hotel-highlights reveal">${highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
           <div class="hotel-actions reveal">
             <a href="${esc(enquire)}" class="btn btn--green">${L('Check availability', 'Vérifier les disponibilités')}</a>
@@ -640,19 +639,20 @@
             ${site ? `<a class="stay__site" href="${esc(site)}" target="_blank" rel="noopener">${L('Hotel website ↗', "Site de l'hôtel ↗")}</a>` : ''}
           </div>
         </div>
-        <aside class="facts reveal">
-          <img src="${A}emblem-gold.png" alt="" class="facts__mark" />
-          <h2>${L('At a glance', 'En bref')}</h2>
-          <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-        </aside>
+        ${photos.length ? `
+        <div class="hslide${photos.length === 1 ? ' hslide--single' : ''} reveal" data-hslide aria-roledescription="carousel" aria-label="${esc(L('Photos of ', 'Photos : ') + s.name)}">
+          <div class="hslide__stage">
+            ${photos.map((ph, i) => `<a class="hslide__slide" href="${esc(ph)}" data-lightbox data-i="${i}" aria-label="${esc(L('Photo ', 'Photo ') + (i + 1) + ' / ' + photos.length)}"><img src="${esc(ph)}" alt="${esc(s.name)}" ${i > 2 ? 'loading="lazy"' : ''} /></a>`).join('')}
+            ${photos.length > 1 ? `<button type="button" class="hslide__arrow hslide__arrow--prev" aria-label="${L('Previous photo', 'Photo précédente')}">‹</button>
+            <button type="button" class="hslide__arrow hslide__arrow--next" aria-label="${L('Next photo', 'Photo suivante')}">›</button>` : ''}
+          </div>
+          ${photos.length > 1 ? `<div class="hslide__dots">${photos.map((_, i) => `<button type="button" class="hslide__dot" aria-label="${L('Photo ', 'Photo ')}${i + 1}"></button>`).join('')}</div>` : ''}
+        </div>` : `
+        <div class="hslide hslide--empty reveal">
+          <div class="hslide__stage"><div class="hslide__placeholder stay__media--${esc(r.key)}"><img src="${A}emblem-white.png" alt="" /><span>${L('Photos coming soon', 'Photos bientôt disponibles')}</span></div></div>
+        </div>`}
       </div>
     </section>
-
-    ${gallery.length ? `
-    <section class="section gallery-section"><div class="container">
-      <p class="eyebrow reveal">${L('Gallery', 'Galerie')}</p>
-      <div class="gallery">${gallery.map((g) => `<a href="${esc(g)}" class="gallery__item reveal" data-lightbox><img src="${esc(g)}" alt="${esc(s.name)}" loading="lazy" data-remove-on-error="a" /></a>`).join('')}</div>
-    </div></section>` : ''}
 
     <section class="section section--cream hotel-services">
       <div class="container">

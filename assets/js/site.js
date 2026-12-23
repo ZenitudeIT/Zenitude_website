@@ -264,6 +264,41 @@ window.ZenSite = { init() {
     go(0); restart();
   }
 
+  /* ---------- hotel photo slideshow (big photo in the middle, the others peeking) ---------- */
+  $$('[data-hslide]').forEach((box) => {
+    const slides = $$('.hslide__slide', box), dots = $$('.hslide__dot', box), n = slides.length;
+    if (n < 2) { if (slides[0]) slides[0].classList.add('is-active'); return; }
+    let cur = 0, timer, swiped = false;
+    const show = (i) => {
+      cur = (i + n) % n;
+      slides.forEach((sl, k) => {
+        const d = (k - cur + n) % n;
+        sl.classList.toggle('is-active', d === 0);
+        sl.classList.toggle('is-next', d === 1);
+        sl.classList.toggle('is-prev', n > 2 && d === n - 1);
+        sl.setAttribute('aria-hidden', d === 0 ? 'false' : 'true');
+        sl.tabIndex = d === 0 ? 0 : -1;
+      });
+      dots.forEach((dt, k) => dt.classList.toggle('is-active', k === cur));
+    };
+    const restart = () => { clearInterval(timer); if (!reduceMotion) timer = setInterval(() => show(cur + 1), 5000); };
+    // A side photo brings itself to the middle; the middle one opens full screen (lightbox).
+    slides.forEach((sl, k) => sl.addEventListener('click', (e) => {
+      if (swiped) { e.preventDefault(); e.stopImmediatePropagation(); swiped = false; return; }
+      if (k !== cur) { e.preventDefault(); e.stopImmediatePropagation(); show(k); restart(); }
+    }));
+    $('.hslide__arrow--prev', box).addEventListener('click', () => { show(cur - 1); restart(); });
+    $('.hslide__arrow--next', box).addEventListener('click', () => { show(cur + 1); restart(); });
+    dots.forEach((dt, k) => dt.addEventListener('click', () => { show(k); restart(); }));
+    let x0 = null;
+    box.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    box.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) { swiped = true; setTimeout(() => { swiped = false; }, 400); show(cur + (e.clientX < x0 ? 1 : -1)); restart(); } x0 = null; });
+    box.addEventListener('mouseenter', () => clearInterval(timer));
+    box.addEventListener('mouseleave', restart);
+    box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { show(cur - 1); restart(); } if (e.key === 'ArrowRight') { show(cur + 1); restart(); } });
+    show(0); restart();
+  });
+
   /* ---------- gallery lightbox ---------- */
   const lb = $('#lightbox');
   if (lb) {
