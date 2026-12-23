@@ -756,6 +756,7 @@
         const st = h('span', { class: 'bulk__st' });
         status.set(r, st);
         const li = h('li', { class: 'bulk__row' + (r.hotel ? '' : ' is-bad') },
+          h('img', { class: 'bulk__thumb', src: URL.createObjectURL(r.file), alt: '' }),
           h('span', { class: 'bulk__file', text: r.file.name }),
           h('span', { class: 'bulk__arrow', text: '→' }),
           h('span', { class: 'bulk__to', text: r.hotel ? `${r.hotel.name} · ${r.num === 1 ? 'main photo' : 'slideshow'}` : 'No matching hotel — rename the file' }),
