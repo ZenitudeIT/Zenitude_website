@@ -611,7 +611,6 @@
       `${s.name} fait partie des adresses avec lesquelles nous travaillons ${regionIn(r)} de Maurice. Indiquez-nous vos dates et le séjour que vous imaginez : nous revenons vers vous avec les disponibilités, nos tarifs et des idées pour rendre votre séjour unique.`);
     const services = [
       [L('Private transfers', 'Transferts privés'), L('Met at the airport and driven to the door in a private vehicle.', "Accueil à l'aéroport et trajet jusqu'à l'hôtel en véhicule privé.")],
-      [L('Tables &amp; spa', 'Restaurants &amp; spa'), L('Restaurant, spa and activity bookings made before you arrive.', 'Réservations de restaurants, de soins et d’activités avant votre arrivée.')],
       [L('Excursions', 'Excursions'), L('Private days out across the island, planned around your stay.', "Des sorties privées dans toute l'île, organisées autour de votre séjour.")],
       [L('A concierge on call', 'Un concierge disponible'), L('One contact for every request, from arrival to departure.', "Un seul interlocuteur pour chaque demande, de l'arrivée au départ.")],
     ];
