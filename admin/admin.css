@@ -298,3 +298,15 @@ form.panel .grid-fields { width: 100%; grid-template-columns: 1fr; }
 .imgf__status { margin: .2rem 0 0; font-size: .85rem; color: var(--moss); }
 .imgf__link summary { cursor: pointer; font-size: .82rem; color: var(--muted, #7a756c); margin: .2rem 0 .4rem; }
 .imgf__link summary:hover { color: var(--moss); }
+
+/* search bar on long lists (hotels…) */
+.list-search { position: sticky; top: var(--top-h, 88px); z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; padding: .9rem 1rem; margin-bottom: .8rem;
+  background: #fff; border: 1px solid rgba(47, 74, 46, .12); border-radius: 10px; box-shadow: 0 6px 18px -14px rgba(0, 0, 0, .35); }
+.list-search__icon { font-size: 1.3rem; color: var(--moss); line-height: 1; }
+.list-search__input { flex: 1 1 260px; min-width: 0; padding: .65rem .9rem; border: 1px solid rgba(47, 74, 46, .2); border-radius: 8px; font: inherit; background: #fbf9f4; }
+.list-search__input:focus { outline: none; border-color: var(--gold, #b89b5e); background: #fff; }
+.list-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.list-chip { font: inherit; font-size: .8rem; padding: .4rem .8rem; border-radius: 999px; border: 1px solid rgba(47, 74, 46, .2); background: transparent; color: var(--moss); cursor: pointer; }
+.list-chip.is-active { background: var(--moss); border-color: var(--moss); color: #fff; }
+.list-search__count { margin-left: auto; font-size: .8rem; color: #7a756c; white-space: nowrap; }
+.list-search__none { padding: 1.4rem; text-align: center; }

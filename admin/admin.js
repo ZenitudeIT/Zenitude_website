@@ -186,7 +186,7 @@
     },
     stays: {
       title: 'Hotels & villas', icon: '⌂', kind: 'list', desc: 'Shown on the Stays pages — one list per coast. Choose the coast for each address.',
-      item: { name: 'New hotel', region: 'north', area: '', type: 'Hotel', budget: '', description: '', image: '', website: '', intro: '', highlights: [], rooms: '', airport: '', idealFor: '', gallery: [], published: false }, labelKey: 'name', thumbKey: 'image', subKey: 'region', itemName: 'hotel or villa',
+      item: { name: 'New hotel', region: 'north', area: '', type: 'Hotel', budget: '', description: '', image: '', website: '', intro: '', highlights: [], rooms: '', airport: '', idealFor: '', gallery: [], published: false }, labelKey: 'name', thumbKey: 'image', subKey: 'region', itemName: 'hotel', searchable: true, coastFilter: true,
       fields: [T('name', 'Name', { noTr: true }),
         SEL('region', 'Coast', [['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West'], ['centre', 'Centre']]),
         T('area', 'Area / village', { noTr: true, hint: 'e.g. Grand Baie, Belle Mare, Le Morne' }),
@@ -405,9 +405,28 @@
     const wrap = h('div', { class: 'list' + (cfg.compact ? ' list--compact' : '') });
     const open = new Set();
     const label = (item) => (cfg.labelKey && String(item[cfg.labelKey] || '').trim()) || 'Untitled';
+    // Search bar (+ coast filter for hotels) on long lists.
+    const searchable = cfg.searchable || arr.length > 12;
+    let q = '', coast = '';
+    const fold = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const matches = (item) => (!coast || item.region === coast)
+      && (!q || fold([label(item), cfg.subKey ? item[cfg.subKey] : '', item.area, item.type].join(' ')).includes(q));
+    let countEl, chips = [];
+    const toolbar = searchable ? (() => {
+      const input = h('input', { type: 'search', class: 'list-search__input', placeholder: `Search ${cfg.itemName ? cfg.itemName + 's' : 'items'} by name…`,
+        oninput: (e) => { q = fold(e.target.value.trim()); draw(); } });
+      countEl = h('span', { class: 'list-search__count' });
+      const coasts = cfg.coastFilter ? [['', 'All'], ['north', 'North'], ['east', 'East'], ['south', 'South'], ['west', 'West'], ['centre', 'Centre']] : [];
+      chips = coasts.map(([k, t]) => h('button', { type: 'button', class: 'list-chip' + (k === coast ? ' is-active' : ''), dataset: { k },
+        onclick: () => { coast = k; chips.forEach((c) => c.classList.toggle('is-active', c.dataset.k === k)); draw(); } }, t));
+      return h('div', { class: 'list-search' }, h('span', { class: 'list-search__icon', text: '⌕' }), input, chips.length ? h('div', { class: 'list-chips' }, chips) : null, countEl);
+    })() : null;
     const draw = () => {
+      const shown = arr.map((item, i) => [item, i]).filter(([item]) => open.has(item) || !searchable || matches(item));
+      if (countEl) countEl.textContent = (q || coast) ? `${shown.length} of ${arr.length}` : `${arr.length} in total`;
       wrap.replaceChildren(
-        ...arr.map((item, i) => {
+        ...(searchable && !shown.length ? [h('p', { class: 'muted list-search__none', text: 'Nothing matches your search.' })] : []),
+        ...shown.map(([item, i]) => {
           const title = h('strong', { class: 'item__title', text: label(item) });
           const sub = cfg.subKey ? h('span', { class: 'item__sub', text: String(item[cfg.subKey] || '').slice(0, 90) }) : null;
           const isOpen = open.has(item);
@@ -425,10 +444,11 @@
               h('span', { class: 'item__chev', text: isOpen ? '−' : '+' })),
             isOpen ? h('div', { class: 'item__body' }, cfg.fields.map((f) => renderField(item, f, () => { title.textContent = label(item); }))) : null);
         }),
-        cfg.fixed ? null : h('button', { class: 'btn btn--ghost list__add', type: 'button', onclick: () => { const n = clone(cfg.item); arr.push(n); open.add(n); markDirty(); draw(); } }, '+ Add ' + (cfg.itemName || 'item')));
+        cfg.fixed ? null : h('button', { class: 'btn btn--ghost list__add', type: 'button', onclick: () => { const n = clone(cfg.item); if (coast && 'region' in n) n.region = coast; arr.push(n); open.add(n); markDirty(); draw(); } }, '+ Add ' + (cfg.itemName || 'item')));
     };
     draw();
-    return wrap;
+    if (toolbar) requestAnimationFrame(() => { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--top-h', t.offsetHeight + 'px'); });
+    return toolbar ? h('div', { class: 'list-wrap' }, toolbar, wrap) : wrap;
   }
 
   /* ======================= media ======================= */
