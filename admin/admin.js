@@ -372,11 +372,14 @@
       wrap.replaceChildren(
         h('div', { class: 'imgf__thumb' }, thumb),
         h('div', { class: 'imgf__side' },
-          h('input', { type: 'text', value: shown, placeholder: 'https://… or assets/photos/photo.jpg', readonly: fromLibrary, onchange: (e) => { obj[key] = e.target.value.trim(); markDirty(); draw(); } }),
           h('div', { class: 'imgf__btns' },
+            h('label', { class: 'btn btn--primary btn--sm' }, v ? '⬆ Upload another photo' : '⬆ Upload a photo from your computer', h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => { const r = await uploadFiles(e.target.files); if (r[0]) { obj[key] = r[0]; markDirty(); draw(); } } })),
             h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: async () => { const p = await pickMedia(false); if (p) { obj[key] = p[0]; markDirty(); draw(); } } }, 'Choose from library'),
-            h('label', { class: 'btn btn--ghost btn--sm' }, 'Upload new', h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => { const r = await uploadFiles(e.target.files); if (r[0]) { obj[key] = r[0]; markDirty(); draw(); } } })),
-            v ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: () => { obj[key] = ''; markDirty(); draw(); } }, 'Remove') : null)));
+            v ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: () => { obj[key] = ''; markDirty(); draw(); } }, 'Remove') : null),
+          fromLibrary ? h('p', { class: 'imgf__status', text: '✓ Uploaded photo — click Save to publish changes.' })
+            : h('details', { class: 'imgf__link', open: !!v },
+              h('summary', { text: 'Or use a link to a photo already online' }),
+              h('input', { type: 'text', value: shown, placeholder: 'https://…', onchange: (e) => { obj[key] = e.target.value.trim(); markDirty(); draw(); } }))));
     };
     draw();
     return wrap;

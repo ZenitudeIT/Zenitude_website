@@ -294,3 +294,7 @@ form.panel .grid-fields { width: 100%; grid-template-columns: 1fr; }
 .chip--todo { background: #f4e6c4; color: #7a5a14; }
 .fr-count { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: #d9b25c; color: #2b2410; font-size: .7rem; font-weight: 700; line-height: 1.4rem; text-align: center; }
 .fr-banner__count { display: block; margin-top: .5rem; font-weight: 600; }
+.imgf__btns .btn--primary { cursor: pointer; }
+.imgf__status { margin: .2rem 0 0; font-size: .85rem; color: var(--moss); }
+.imgf__link summary { cursor: pointer; font-size: .82rem; color: var(--muted, #7a756c); margin: .2rem 0 .4rem; }
+.imgf__link summary:hover { color: var(--moss); }
