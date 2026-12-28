@@ -17,6 +17,25 @@
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   // Content saved before a new section existed (e.g. "stays") gets that section from the defaults.
+  /* Three-way merge: keep what changed on either side; where both changed the same thing, "mine" wins. */
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const isPlain = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  function merge3(base, mine, theirs) {
+    if (same(mine, base)) return theirs;
+    if (same(theirs, base) || same(mine, theirs)) return mine;
+    if (isPlain(base) && isPlain(mine) && isPlain(theirs)) {
+      const out = {};
+      new Set([...Object.keys(base), ...Object.keys(mine), ...Object.keys(theirs)]).forEach((k) => {
+        const v = merge3(base[k], mine[k], theirs[k]);
+        if (v !== undefined) out[k] = v;
+      });
+      return out;
+    }
+    if (Array.isArray(base) && Array.isArray(mine) && Array.isArray(theirs) && base.length === mine.length && base.length === theirs.length)
+      return base.map((b0, i) => merge3(b0, mine[i], theirs[i]));
+    return mine;
+  }
+
   const withDefaults = (c) => {
     const out = c && typeof c === 'object' ? c : {};
     for (const k of Object.keys(DEFAULT)) if (!(k in out)) out[k] = clone(DEFAULT[k]);
@@ -221,15 +240,25 @@
       } catch (e) { console.warn('[ZenStore] using default content:', e.message); }
       return migrate(clone(DEFAULT));
     },
-    async saveContent(c, by) {
+    // base = the content this admin tab started from. If someone else saved in the meantime,
+    // only this tab's own changes are applied on top of the latest version (nobody's work is lost).
+    async saveContent(c, by, base) {
       const d = await db();
       const ref = d.doc('site/content');
-      const prev = await ref.get();
-      const batch = d.batch();
-      if (prev.exists && prev.data().json) batch.set(ref.collection('history').doc(), { json: prev.data().json, savedAt: firebase.firestore.FieldValue.serverTimestamp(), by: prev.data().updatedBy || '' });
-      batch.set(ref, { json: JSON.stringify(c), updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: by || '' });
-      await batch.commit();
-      return clone(c);
+      let result = c, mergedWith = '';
+      await d.runTransaction(async (tx) => {
+        const prev = await tx.get(ref);
+        result = c; mergedWith = '';
+        if (base && prev.exists && prev.data().json) {
+          const latest = migrate(withDefaults(JSON.parse(prev.data().json)));
+          if (JSON.stringify(latest) !== JSON.stringify(base)) { result = merge3(base, c, latest); mergedWith = prev.data().updatedBy || 'someone else'; }
+        }
+        if (prev.exists && prev.data().json) tx.set(ref.collection('history').doc(), { json: prev.data().json, savedAt: firebase.firestore.FieldValue.serverTimestamp(), by: prev.data().updatedBy || '' });
+        tx.set(ref, { json: JSON.stringify(result), updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: by || '' });
+      });
+      const out = clone(result);
+      if (mergedWith) Object.defineProperty(out, '__mergedWith', { value: mergedWith, enumerable: false });
+      return out;
     },
     async listBackups() {
       const q = await (await db()).collection('site/content/history').orderBy('savedAt', 'desc').limit(40).get();

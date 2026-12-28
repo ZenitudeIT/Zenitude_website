@@ -928,9 +928,11 @@
     btn.disabled = true; btn.textContent = 'Saving…';
     try {
       validate(content);
-      content = await Store.saveContent(content, USER && USER.email);
+      const saved = await Store.saveContent(content, USER && USER.email, savedJSON ? JSON.parse(savedJSON) : null);
+      content = saved;
       savedJSON = JSON.stringify(content);
-      toast(LOCAL ? 'Saved in this browser. Use Backups & export → Download content.js to publish.' : 'Saved — your changes are live on the website.');
+      toast(LOCAL ? 'Saved in this browser. Use Backups & export → Download content.js to publish.'
+        : saved.__mergedWith ? `Saved — your changes are live. Changes made meanwhile by ${saved.__mergedWith} were kept too.` : 'Saved — your changes are live on the website.');
       if (SECTIONS[route]) go();
     } catch (e) { fail(e); }
     btn.textContent = LOCAL ? 'Save' : 'Save & publish';
