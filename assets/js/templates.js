@@ -926,6 +926,7 @@
     let raw;
     try { raw = await window.ZenStore.getContent(); } catch (e) { raw = window.ZenStore.defaults(); }
     const c = window.ZenLang.localize(raw);
+    c.itineraries = []; // sample journeys removed from the website (menu, home section, journey pages); the data stays in the admin backups
     if (!c.settings) c.settings = {};
     const kind = PAGE === 'destination' ? 'destinations' : PAGE === 'experience' ? 'experiences' : null;
     let html =

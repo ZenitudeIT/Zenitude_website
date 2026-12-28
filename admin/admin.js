@@ -238,7 +238,7 @@
 
   const NAV = [
     ['Overview', [['dashboard', 'Dashboard', '◇'], ['enquiries', 'Enquiries', '✉']]],
-    ['Website', ['home', 'destinations', 'itineraries', 'experiences', 'stays', 'team', 'teamWider', 'testimonials', 'services', 'regions', 'transfers', 'pages', 'settings'].map((k) => [k, SECTIONS[k].title, SECTIONS[k].icon])],
+    ['Website', ['home', 'destinations', 'experiences', 'stays', 'team', 'teamWider', 'testimonials', 'services', 'regions', 'transfers', 'pages', 'settings'].map((k) => [k, SECTIONS[k].title, SECTIONS[k].icon])],
     ['Library', [['media', 'Media', '▣']]],
     ['System', [['backups', 'Backups & export', '↺'], ['account', 'Account', '⚿']]],
   ];
