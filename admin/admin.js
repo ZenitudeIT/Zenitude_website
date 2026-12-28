@@ -127,7 +127,8 @@
       groups: [
         ['Hero', [T('heroEyebrow', 'Small line above the title'), TA('heroTitle', 'Main title', { rows: 3, hint: 'One line per row. ' + ITALIC }), TA('heroLead', 'Intro sentence', { rows: 2 })]],
         ['Hero video (optional)', [
-          { type: 'video', key: 'heroVideo', label: 'Background video (MP4)', hint: 'Plays silently on a loop behind the title when the site opens. Use a link to an .mp4 file, or a file in the repository such as assets/video/hero.mp4. Aim for 10–30 seconds and under 10 MB. Leave empty to keep the current design.' },
+          LIST('heroVideos', 'Background videos', [{ type: 'video', key: 'src', label: 'Video (MP4)', hint: 'A file in the repository such as assets/video/hero-1.mp4, or a link to an .mp4 file. 10–30 seconds and under 10 MB each works best.' }],
+            { src: '' }, { itemName: 'video', labelKey: 'src', hint: 'Played one after another, in this order, with a soft fade between them, then from the start again. Use ↑ ↓ to change the order. Leave empty to keep the design without video.' }),
           { type: 'video', key: 'heroVideoMobile', label: 'Phone version (optional)', hint: 'A smaller/vertical version for phones. If empty, phones get the main video.' },
           IMG('heroPoster', 'Still image shown while the video loads', { hint: 'Ideally the first frame of the video. Also shown to visitors who turned off animations or use data-saver.' }),
           SEL('heroVideoSound', 'Does the video have sound?', [['', 'No — silent video'], ['yes', 'Yes — show a sound on/off button (starts muted)']]),

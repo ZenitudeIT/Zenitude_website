@@ -279,7 +279,10 @@
     const regions = c.regions || [];
     const marquee = H.marquee || [];
     const titleLines = String(H.heroTitle || '').split('\n').map((l) => l.trim()).filter(Boolean);
-    const video = vidSrc(H.heroVideo);
+    // Background videos: played one after another (admin → Home page → Hero video). Older single-video setting still works.
+    const videos = (Array.isArray(H.heroVideos) ? H.heroVideos.map((v) => vidSrc(v && v.src)) : []).filter(Boolean);
+    if (!videos.length && vidSrc(H.heroVideo)) videos.push(vidSrc(H.heroVideo));
+    const video = videos[0] || '';
     const videoMobile = vidSrc(H.heroVideoMobile);
     // absolute address, so it also works inside the stylesheet variable (--poster)
     const poster = (() => { const p0 = img(H.heroPoster); try { return p0 && !/^(data:|blob:)/.test(p0) ? new URL(p0, location.href).href : p0; } catch (e) { return p0; } })();
@@ -287,7 +290,7 @@
     <section class="hero${video ? ' hero--video' : ''}"${video && poster ? ` style="${esc('--poster:' + cssUrl(poster))}"` : ''}>
       ${video ? `
       <div class="hero__video" aria-hidden="true">
-        <video class="hero__media" muted loop playsinline preload="metadata"${poster ? ` poster="${esc(poster)}"` : ''} data-src="${esc(video)}"${videoMobile ? ` data-src-mobile="${esc(videoMobile)}"` : ''}></video>
+        <video class="hero__media" muted loop playsinline preload="metadata"${poster ? ` poster="${esc(poster)}"` : ''} data-src="${esc(video)}" data-playlist="${esc(JSON.stringify(videos))}"${videoMobile ? ` data-src-mobile="${esc(videoMobile)}"` : ''}></video>
       </div>` : ''}
       <div class="hero__bg" aria-hidden="true">
         <img src="${A}emblem-white.png" alt="" class="hero__watermark" />

@@ -78,6 +78,10 @@
     }],
     ['2026-12-new-fields', fillNewFields],
     ['2026-12-french-v1', (c) => seedFrench(c, DEFAULT)],
+    ['2026-12-hero-videos', (c) => {
+      c.home = c.home || {};
+      if (!Array.isArray(c.home.heroVideos)) c.home.heroVideos = c.home.heroVideo ? [{ src: c.home.heroVideo }] : [];
+    }],
     ['2026-12-hotel-list', (c) => {
       // Add the Centre region and the full hotel list without touching hotels already edited in the admin.
       c.regions = c.regions || [];

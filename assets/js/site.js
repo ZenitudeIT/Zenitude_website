@@ -42,7 +42,7 @@ window.ZenSite = { init() {
     if (target) setTimeout(() => target.scrollIntoView({ behavior: 'instant', block: 'start' }), 60);
   }
 
-  /* ---------- hero background video ---------- */
+  /* ---------- hero background video(s) ---------- */
   const heroVideo = $('.hero__media');
   if (heroVideo) {
     const hero = heroVideo.closest('.hero');
@@ -52,8 +52,19 @@ window.ZenSite = { init() {
     // Respect "reduce motion" and data-saver: keep the poster / design, no video download.
     if (!reduceMotion && !saveData) {
       const small = matchMedia('(max-width: 768px)').matches;
-      heroVideo.src = (small && heroVideo.dataset.srcMobile) || heroVideo.dataset.src;
-      heroVideo.muted = true; // browsers only autoplay muted videos
+      let list = []; try { list = JSON.parse(heroVideo.dataset.playlist || '[]'); } catch (e) {}
+      if (small && heroVideo.dataset.srcMobile) list = [heroVideo.dataset.srcMobile];
+      if (!list.length) list = [heroVideo.dataset.src];
+      const many = list.length > 1;
+      // Two players: the one on screen, and the next clip loading behind it → seamless cross-fade.
+      const players = [heroVideo];
+      if (many) { const b = heroVideo.cloneNode(false); b.removeAttribute('poster'); heroVideo.after(b); players.push(b); }
+      players.forEach((v) => { v.muted = true; v.loop = !many; v.playsInline = true; });
+      let cur = 0, idx = 0;
+      const front = () => players[cur];
+      heroVideo.src = list[0];
+      heroVideo.classList.add('is-front');
+      if (many) { players[1].preload = 'auto'; players[1].src = list[1 % list.length]; }
       // Cinematic opening: the footage plays on its own first, then the title fades in.
       // Coming back from another page of the site (or pressing Back) gets a short version.
       const fromSite = document.referrer && new URL(document.referrer, location.href).host === location.host;
@@ -63,28 +74,47 @@ window.ZenSite = { init() {
       const introTimer = setTimeout(endIntro, quick ? 1200 : 4500);
       heroVideo.addEventListener('playing', () => { clearTimeout(introTimer); setTimeout(endIntro, quick ? 400 : 2500); }, { once: true });
       heroVideo.addEventListener('error', endIntro);
-      let userPaused = false;
+      let userPaused = false, switching = false;
       const setPlaying = (on) => {
         hero.classList.toggle('is-video-paused', !on);
         if (toggleBtn) toggleBtn.setAttribute('aria-label', on ? L('Pause background video', 'Mettre la vidéo en pause') : L('Play background video', 'Lire la vidéo'));
       };
-      const tryPlay = () => heroVideo.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-      heroVideo.addEventListener('playing', () => { hero.classList.add('is-video-ready'); if (toggleBtn) toggleBtn.hidden = false; if (soundBtn) soundBtn.hidden = false; });
+      const tryPlay = () => front().play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      heroVideo.addEventListener('playing', () => { hero.classList.add('is-video-ready'); if (toggleBtn) toggleBtn.hidden = false; if (soundBtn) soundBtn.hidden = false; }, { once: true });
       heroVideo.addEventListener('error', () => hero.classList.add('is-video-failed'));
+      // Next clip: start it just before the current one ends, fade it in, then load the following clip behind.
+      const next = () => {
+        if (!many || switching) return;
+        switching = true;
+        const from = front(), to = players[1 - cur];
+        idx = (idx + 1) % list.length;
+        to.currentTime = 0;
+        to.play().catch(() => {}).finally(() => {
+          to.classList.add('is-front'); from.classList.remove('is-front');
+          cur = 1 - cur;
+          setTimeout(() => { from.pause(); from.src = list[(idx + 1) % list.length]; from.load(); switching = false; }, 1300);
+        });
+      };
+      if (many) players.forEach((v) => {
+        v.addEventListener('timeupdate', () => { if (v === front() && v.duration && v.duration - v.currentTime < 0.9) next(); });
+        v.addEventListener('ended', () => { if (v === front()) next(); });
+        v.addEventListener('error', () => { if (v === front()) next(); });
+      });
       tryPlay();
       if (toggleBtn) toggleBtn.addEventListener('click', () => {
-        if (heroVideo.paused) { userPaused = false; tryPlay(); } else { userPaused = true; heroVideo.pause(); setPlaying(false); }
+        if (front().paused) { userPaused = false; tryPlay(); } else { userPaused = true; front().pause(); setPlaying(false); }
       });
       if (soundBtn) soundBtn.addEventListener('click', () => {
-        heroVideo.muted = !heroVideo.muted;
-        hero.classList.toggle('is-video-sound', !heroVideo.muted);
-        soundBtn.setAttribute('aria-label', heroVideo.muted ? L('Turn sound on', 'Activer le son') : L('Turn sound off', 'Couper le son'));
-        if (!heroVideo.muted && heroVideo.paused) tryPlay();
+        const muted = !front().muted;
+        players.forEach((v) => { v.muted = muted; });
+        hero.classList.toggle('is-video-sound', !muted);
+        soundBtn.setAttribute('aria-label', muted ? L('Turn sound on', 'Activer le son') : L('Turn sound off', 'Couper le son'));
+        if (!muted && front().paused) tryPlay();
       });
       // Save battery/CPU: pause while the hero is off-screen.
       new IntersectionObserver(([en]) => {
-        if (en.isIntersecting) { if (!userPaused && heroVideo.paused) tryPlay(); }
-        else if (!heroVideo.paused) heroVideo.pause();
+        if (en.isIntersecting) { if (!userPaused && front().paused) tryPlay(); }
+        else if (!front().paused) front().pause();
       }, { threshold: 0.15 }).observe(hero);
     }
   }

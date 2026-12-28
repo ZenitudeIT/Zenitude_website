@@ -894,7 +894,8 @@ button { font: inherit; background: none; border: 0; color: inherit; }
   opacity: 0; transform: scale(1.04);
   transition: opacity 1.6s var(--ease), transform 8s var(--ease);
 }
-.hero--video.is-video-ready .hero__media { opacity: 1; transform: none; }
+.hero--video.is-video-ready .hero__media.is-front { opacity: 1; transform: none; }
+.hero__media.is-front { z-index: 1; }
 .hero--video .hero__bg { z-index: 1; }
 /* legibility veil: neutral and light, only where the text sits (bottom & left) */
 .hero--video .hero__bg::before {
